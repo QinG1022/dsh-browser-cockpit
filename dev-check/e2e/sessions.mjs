@@ -97,7 +97,7 @@ try {
   await session.click({ selector: '#dl' })
   const first = await session.waitForDownload({ timeoutMs: 12000 })
   await check('download completed inside directory', async () => {
-    assert.equal(first?.state, 'completed')
+    assert.equal(first?.state, 'completed', `download failed: ${first?.error ?? 'no error'}`)
     assert.equal(path.dirname(path.resolve(first.path)), path.resolve(downloadDir))
     const name = path.basename(first.path)
     assert.equal(name.includes('/'), false)
