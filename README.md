@@ -216,6 +216,7 @@ index.js            Host plugin: one BrowserSession, tools, routes
 client.js           Client plugin: sidebar entry, panel, right tab, header icon, pill
 lib/browser.js      CDP browser contexts: launch, per-session pages, snapshot, click, type, capture
 lib/locators.js     Target locator parsing and page-side role/text matching
+lib/paths.js        Path containment and safe download names
 lib/security.js     Loopback host parsing shared by routes and navigation policy
 lib/cdp.js          Minimal WebSocket CDP transport (Node's built-in WebSocket)
 lib/tools.js        Agent tool definitions + activity instrumentation
@@ -228,9 +229,10 @@ docs/               Architecture artwork
 - No build step and no npm dependencies.
 - `npm run check` validates syntax for the Host, client, and every `lib/` module.
 - `npm test` validates the 29 tool schemas, the actionable-error rules, security/path helpers, the panel's loopback/same-origin policy, and renders the left panel once in a React stand-in to catch broken component references.
-- `node dev-check/tools-schema.mjs` can be run directly; GitHub Actions runs `npm run check` and `npm test` on Node 22.
+- `npm run test:e2e` launches a real Chrome in a temporary profile. It covers navigation blocking and redaction (`security.mjs`) and per-conversation tabs, upload roots and download containment (`sessions.mjs`). Set `DSH_BROWSER_PATH` when Chrome is not in a standard location.
+- GitHub Actions runs `npm run check` and `npm test` on Node 22, plus the E2E job on Ubuntu Chrome. See `dev-check/e2e/README.md`.
 - `npm run lab` serves a standalone mock of the panel API and renders the real `client.js` in a normal Chrome tab. It includes three demo sessions and a per-session error badge, so you can inspect the grid, single view, rail and preview without loading the Harness UI inside the controlled browser.
-- Standalone smoke scripts are kept in a local scratch directory during development, not committed; they launch a headless Chrome against a temporary test page and exercise navigation, snapshot, locators, assertions, network/styles/emulation/performance, highlight/routes/cookies/storage/downloads/idle cleanup, forms, tabs, dialogs, frames, per-session contexts, per-session console/preview errors, overview SSE, reconnect, and crash recovery.
+- The broader development-only scratch scripts are not committed; they also exercise snapshots, forms, dialogs, frames, reconnect and crash recovery.
 - After editing **Host** files, uninstall and reinstall the bundle (the Loader keeps the previous module generation otherwise). After editing **Client** files, refresh the DSH window. Profile metadata changes need a restart.
 
 ## Troubleshooting
@@ -247,6 +249,10 @@ docs/               Architecture artwork
 ## Contributing
 
 Open an [issue](https://github.com/QinG1022/dsh-browser-cockpit/issues) or a pull request. Please keep the plugin local-only (no telemetry, no external calls), localize visible strings in both `client.js` dictionaries, and verify the affected surface without capturing anyone's private DSH window.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for the release history.
 
 ## License
 

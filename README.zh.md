@@ -216,6 +216,7 @@ index.js            Host 插件：一个 BrowserSession、工具、路由
 client.js           Client 插件：侧栏入口、面板、右侧栏标签、标题栏图标、状态胶囊
 lib/browser.js      CDP 浏览器上下文：启动、每会话页面、快照、点击、输入、截图
 lib/locators.js     定位串解析与页面内 role/text 匹配
+lib/paths.js        路径约束与安全下载文件名
 lib/security.js     路由与导航策略共用的回环主机解析
 lib/cdp.js          最小 WebSocket CDP 传输（Node 内置 WebSocket）
 lib/tools.js        工具定义与活动埋点
@@ -227,10 +228,11 @@ docs/               架构图
 
 - 无构建步骤、无 npm 依赖。
 - `npm run check` 检查 Host/Client/`lib/` 全部模块语法。
-- `npm test` 检查 29 个工具 schema、错误建议规则、安全/路径辅助函数、面板回环/同源策略，并用一个精简的 React 替身把左侧面板渲染一次，捕获组件里的未定义引用；GitHub Actions 在 Node 22 上运行这些检查。
-- `node dev-check/tools-schema.mjs` 可单独运行。
+- `npm test` 检查 29 个工具 schema、错误建议规则、安全/路径辅助函数、面板回环/同源策略，并用一个精简的 React 替身把左侧面板渲染一次，捕获组件里的未定义引用。
+- `npm run test:e2e` 会在临时 profile 中启动真实 Chrome：`security.mjs` 覆盖导航拦截与脱敏，`sessions.mjs` 覆盖每会话标签、上传根目录与下载边界。Chrome 不在默认路径时设置 `DSH_BROWSER_PATH`。
+- GitHub Actions 在 Node 22 上运行 `npm run check`、`npm test`，并用 Ubuntu 自带 Chrome 运行 E2E；详见 `dev-check/e2e/README.md`。
 - `npm run lab` 启动一个独立的模拟面板 API，并用普通 Chrome 标签页渲染真实的 `client.js`；内置 3 个演示会话和每会话错误角标，用来检查网格、单会话视图、记录栏和预览，不需要把 Harness 界面放进受控浏览器。
-- 独立冒烟脚本放在开发时的本地临时目录，不提交到仓库；它们会用无头 Chrome 打开临时测试页，覆盖导航、快照、定位、断言、网络/样式/模拟/性能、高亮/请求模拟/Cookie/存储/下载/空闲清理、表单、标签页、对话框、iframe、每会话上下文、每会话控制台/预览错误、总览 SSE、重连和崩溃恢复。
+- 更完整的开发期临时脚本不提交到仓库，另覆盖快照、表单、对话框、iframe、重连和崩溃恢复。
 - 改 **Host** 文件后需要卸载再重装 bundle（否则 Loader 会沿用旧的模块代次）；改 **Client** 文件后刷新 DSH 窗口；插件元数据变动需要重启应用。
 
 ## 排查
@@ -247,6 +249,10 @@ docs/               架构图
 ## 贡献
 
 欢迎提 [issue](https://github.com/QinG1022/dsh-browser-cockpit/issues) 或 PR。请保持插件只在本机运行（无遥测、无外部请求）、把可见文案同时加到 `client.js` 的中英文字典里，并在验证时避免截取任何人的私有 DSH 界面。
+
+## 更新日志
+
+版本历史见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可
 

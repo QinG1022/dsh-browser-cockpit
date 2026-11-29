@@ -1,0 +1,140 @@
+# Changelog
+
+All notable changes to `dsh-browser-cockpit` are recorded here. The format is
+based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+project follows semantic versioning.
+
+## [1.7.0] - 2026-11-30
+
+### Added
+
+- Committed browser E2E suites (`dev-check/e2e/security.mjs`,
+  `dev-check/e2e/sessions.mjs`) covering navigation blocking, redaction,
+  per-conversation tabs, upload roots and download containment.
+- A Chromium GitHub Actions job plus `npm run test:e2e`.
+- Pure-function tests for path containment and download naming
+  (`dev-check/path-unit.mjs`), alongside the existing security and locator tests.
+- `CHANGELOG.md` and package metadata for the public repository.
+
+### Changed
+
+- Moved path helpers to `lib/paths.js` so they can be tested without launching
+  Chrome.
+- Replaced the temporary regression docs with a committed E2E README.
+
+### Removed
+
+- The superseded `BrowserPanel` component and its only activity-row helper
+  (about 370 lines of dead client code).
+
+## [1.6.4] - 2026-11-29
+
+### Fixed
+
+- Panel routes now reject non-loopback callers, forwarded headers and
+  cross-site requests consistently for GET and POST.
+- `browser_tabs` is scoped to the current conversation; other conversations'
+  pages cannot be selected or closed.
+- Uploads, storage-state files and downloads are constrained to configured
+  roots; download names are sanitized and collisions get a numeric suffix.
+
+## [1.6.3] - 2026-11-29
+
+### Fixed
+
+- Enforced the navigation allowlist on every committed main-frame navigation,
+  including redirects, script navigation and popup targets.
+- Exact loopback parsing (`127.evil.com` is no longer treated as loopback).
+- `normalizeUrl('localhost:3000')` now becomes an HTTP URL.
+- Bare CSS selectors containing `=` work again.
+- Tool results and activity strings are scrubbed of configured secrets and the
+  Harness authentication token.
+- Cookie listing no longer falls back to every browser cookie on non-HTTP pages.
+- `CdpConnection.close()` now closes its WebSocket.
+
+## [1.6.2] - 2026-11-28
+
+### Fixed
+
+- The right-side browser tab now distinguishes “no page yet” from “another
+  conversation owns the page”.
+
+## [1.6.1] - 2026-11-28
+
+### Fixed
+
+- The wide panel's “new browser” button can open the picker when no page is
+  active, instead of reporting that no conversation is available.
+
+### Added
+
+- Conversation picker backed by `/plugin/browser-control/sessions`.
+- Grouped network rows and per-action icons in the activity rail.
+
+## [1.6.0] - 2026-11-28
+
+### Added
+
+- Two-state cockpit: a grid of every session with an open browser, and a
+  single-session preview with an activity rail.
+- Per-session console/error retention in the grid.
+- Read-only preview route (`/session/frame.jpg`) that never steals the active
+  page.
+
+## [1.5.0] - 2026-11-27
+
+### Added
+
+- One isolated browser context per conversation (shared Chrome process).
+- Wide-panel overview grid with live previews.
+- Per-session `browser_close` and `browser_tabs` ownership.
+
+### Fixed
+
+- Download behavior inside isolated browser contexts.
+- Initial context-state synchronization for direct `open()`/`reload()` calls.
+
+## [1.4.0] - 2026-11-27
+
+### Added
+
+- Actionable `Next:` hints for common tool failures.
+- Bounded `browser_eval` output and explicit truncation markers.
+
+### Changed
+
+- Added `npm run check`, `npm test` and a CI workflow.
+
+## [1.3.0] - 2026-11-27
+
+### Added
+
+- SSE screencast stream with JPEG fallback.
+- Shared client feed (one state poll and one activity poll).
+- Per-session pages, reconnect after a dropped DevTools socket, and navigation
+  allowlisting.
+- Same-origin iframe/open-shadow targeting, storage-state export/import, and
+  domain-scoped secrets.
+
+## [1.2.0] - 2026-11-27
+
+### Added
+
+- Snapshot boxes/depth, role/text/label/testid locators, and deterministic
+  `browser_assert`.
+- Network list/detail, computed CSS, element screenshots, emulation and
+  lightweight performance metrics.
+
+## [1.1.0] - 2026-11-27
+
+### Added
+
+- Form fill/select/upload, tabs, navigation wait modes and crash recovery.
+- JavaScript dialog handling and higher-fidelity mouse/keyboard input.
+
+## [1.0.0] - 2026-11-26
+
+### Added
+
+- Initial DSH browser Cockpit: Chrome control tools, live panel, right-side tab,
+  composer pill and activity timeline.
