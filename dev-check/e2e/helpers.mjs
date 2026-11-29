@@ -11,8 +11,10 @@ export async function check(name, fn) {
     results.push(`ok ${name}`)
     console.log(`ok ${name}`)
   } catch (error) {
+    const detail = String(error.stack ?? error.message ?? error).split('\n').slice(0, 4).join('%0A')
     results.push(`FAIL ${name}: ${error.stack ?? error.message}`)
     console.error(`FAIL ${name}: ${error.stack ?? error.message}`)
+    console.error(`::error title=E2E ${name.replaceAll(':', ' ')}::${detail.slice(0, 1000)}`)
     throw error
   }
 }
