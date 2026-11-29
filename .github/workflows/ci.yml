@@ -26,6 +26,17 @@ jobs:
       - name: Chrome version
         run: google-chrome --version
       - name: Browser E2E
-        run: npm run test:e2e
+        run: |
+          set -o pipefail
+          npm run test:e2e 2>&1 | tee "$RUNNER_TEMP/e2e.log"
         env:
           DSH_BROWSER_PATH: /usr/bin/google-chrome
+      - name: E2E log
+        if: always()
+        run: |
+          {
+            echo '### E2E log'
+            echo '```'
+            tail -n 200 "$RUNNER_TEMP/e2e.log" 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

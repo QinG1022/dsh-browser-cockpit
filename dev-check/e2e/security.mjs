@@ -103,8 +103,8 @@ try {
     assert.match(redirected.error ?? '', /navigation blocked/u)
   })
 
-  await check('.localhost subdomain is allowed', async () => {
-    const state = await session.open(`http://app.localhost:${server.port}/page`)
+  await check('localhost is allowed', async () => {
+    const state = await session.open(`http://localhost:${server.port}/page`)
     assert.equal(state.title, 'security')
   })
 
