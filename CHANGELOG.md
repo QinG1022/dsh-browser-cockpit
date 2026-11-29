@@ -4,6 +4,19 @@ All notable changes to `dsh-browser-cockpit` are recorded here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows semantic versioning.
 
+## [1.7.2] - 2026-11-30
+
+### Fixed
+
+- Download finalization now retries when Chrome reports completion before the
+  `allowAndName` temp file is visible on Linux, so reported paths exist instead
+  of ending in `failed`.
+- CI E2E no longer assumes Chrome resolves `*.localhost` on the runner; the
+  `.localhost` rule is covered by the unit test, while browser navigation uses
+  loopback `localhost`.
+- Failed E2E checks emit a GitHub annotation and the CI job writes the E2E log
+  to the step summary for future triage.
+
 ## [1.7.1] - 2026-11-30
 
 ### Fixed

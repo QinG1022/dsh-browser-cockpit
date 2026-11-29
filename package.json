@@ -1,6 +1,6 @@
 {
   "name": "dsh-browser-cockpit",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "private": true,
   "type": "module",
   "description": "A live Chrome cockpit for DeepSeek Harness agents: browser tools, a side-by-side live view, and an activity log.",
@@ -57,11 +57,15 @@
     "docs"
   ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["@deepseek-ai/dsh-client-ui-sidebar"]
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
     }
   }
 }
