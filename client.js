@@ -18,6 +18,8 @@ window.__ModuleLoader__.load({
     const BROWSER_TAB_ID = 'dsh-browser-cockpit/tab'
     const BROWSER_TAB_KIND = 'browserControl'
     const BASE = '/plugin/browser-control/'
+    const SELF_ORIGIN = typeof location === 'undefined' ? '' : location.origin
+    const withSelfOrigin = (url) => `${url}${url.includes('?') ? '&' : '?'}origin=${encodeURIComponent(SELF_ORIGIN)}`
     const PRESETS = [
       { key: 'desktop', width: 1440, height: 900 },
       { key: 'laptop', width: 1280, height: 800 },
@@ -193,6 +195,8 @@ window.__ModuleLoader__.load({
       'v16.openRight': 'Open in side panel',
       'v16.zoom': 'Zoom in',
       'v16.copyUrl': 'Copy address',
+      'v16.copied': 'Address copied.',
+      'v16.copyFailed': 'Could not copy the address.',
       'v16.closeSession': 'Close this conversation browser',
       'v16.confirmClose': 'Close this conversation browser? Its pages and login state will be closed.',
       'v16.confirmCloseShort': 'Confirm close',
@@ -342,6 +346,8 @@ window.__ModuleLoader__.load({
       'v16.openRight': '在右栏打开',
       'v16.zoom': '放大',
       'v16.copyUrl': '复制地址',
+      'v16.copied': '地址已复制。',
+      'v16.copyFailed': '复制地址失败。',
       'v16.closeSession': '关闭此会话浏览器',
       'v16.confirmClose': '关闭这个会话的浏览器？该会话的页面和登录状态会一并关闭。',
       'v16.confirmCloseShort': '确认关闭',
@@ -675,6 +681,7 @@ window.__ModuleLoader__.load({
 .dsh-bc16-error-empty{font-size:11.5px;color:var(--dsw-alias-label-secondary);padding:4px 0;}
 .dsh-bc16-notice{flex:0 0 auto;margin:8px 18px 0;padding:7px 10px;border-radius:8px;border:1px solid var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);font-size:11.5px;display:flex;align-items:center;gap:8px;}
 .dsh-bc16-notice button{margin-left:auto;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:2px 4px;}
+.dsh-bc16-notice.is-ok{border-color:var(--dsw-alias-state-success-primary, #3fb950);color:var(--dsw-alias-state-success-primary, #3fb950);}
 @media (max-width:1100px){.dsh-bc16-rail{display:none;}.dsh-bc16-body{padding:12px;}}
 @media (max-width:720px){.dsh-bc16-toolbar{padding:0 10px;gap:4px;}.dsh-bc16-title{max-width:180px;}.dsh-bc16-body{padding:8px;gap:8px;}.dsh-bc16-grid{gap:10px;}.dsh-bc16-tile{min-width:140px;}.dsh-bc16-foot{padding-bottom:2px;}}
 @media (prefers-reduced-motion:reduce){.dsh-bc16-tile{transition:none;}.dsh-bc16-tile:hover{transform:none;}}
@@ -945,7 +952,7 @@ window.__ModuleLoader__.load({
         }
         const poll = async () => {
           try {
-            const response = await fetch(`${BASE}frame.jpg`, { cache: 'no-store' })
+            const response = await fetch(withSelfOrigin(`${BASE}frame.jpg`), { cache: 'no-store' })
             if (response.ok) {
               const blob = await response.blob()
               if (alive) {
@@ -963,7 +970,7 @@ window.__ModuleLoader__.load({
         }
         if (typeof EventSource === 'function') {
           try {
-            source = new EventSource(`${BASE}stream`)
+            source = new EventSource(withSelfOrigin(`${BASE}stream`))
             source.addEventListener('frame', (event) => {
               if (alive) accept(`data:image/jpeg;base64,${event.data}`)
             })
@@ -1010,13 +1017,13 @@ window.__ModuleLoader__.load({
         }
         const refresh = async () => {
           try {
-            const response = await fetch(`${BASE}overview`, { cache: 'no-store' })
+            const response = await fetch(withSelfOrigin(`${BASE}overview`), { cache: 'no-store' })
             if (!response.ok) throw new Error(`HTTP ${response.status}`)
             const next = await response.json()
             acceptSessions(next)
             for (const entry of next.sessions ?? []) {
               if (typeof entry.sessionId !== 'string') continue
-              fetch(`${BASE}overview/frame.jpg?sessionId=${encodeURIComponent(entry.sessionId)}`, { cache: 'no-store' })
+              fetch(withSelfOrigin(`${BASE}overview/frame.jpg?sessionId=${encodeURIComponent(entry.sessionId)}`), { cache: 'no-store' })
                 .then((frame) => frame.ok ? frame.blob() : null)
                 .then((blob) => {
                   if (!alive || blob === null) return
@@ -1036,7 +1043,7 @@ window.__ModuleLoader__.load({
         const start = () => {
           if (!alive) return
           try {
-            source = new EventSource(`${BASE}overview/stream`)
+            source = new EventSource(withSelfOrigin(`${BASE}overview/stream`))
             source.onopen = () => { if (alive) setConnected(true) }
             source.addEventListener('sessions', (event) => {
               try { acceptSessions(JSON.parse(event.data)) } catch { /* ignore a malformed frame */ }
@@ -1089,7 +1096,7 @@ window.__ModuleLoader__.load({
         let current = null
         const tick = () => {
           if (!alive) return
-          const url = `${BASE}session/frame.jpg?sessionId=${encodeURIComponent(sessionId)}&w=${width}&t=${Date.now()}`
+          const url = withSelfOrigin(`${BASE}session/frame.jpg?sessionId=${encodeURIComponent(sessionId)}&w=${width}&t=${Date.now()}`)
           const image = new Image()
           current = image
           image.onload = () => {
@@ -1100,7 +1107,7 @@ window.__ModuleLoader__.load({
           }
           image.onerror = () => {
             if (!alive || current !== image) return
-            if (frameUrl === null) setFailed(true)
+            setFailed(true)
           }
           image.src = url
         }
@@ -1370,6 +1377,7 @@ window.__ModuleLoader__.load({
       const [errorOpen, setErrorOpen] = useState(false)
       const [overviewBusy, setOverviewBusy] = useState(null)
       const [notice, setNotice] = useState(null)
+      const [noticeTone, setNoticeTone] = useState('error')
       const [panelWidth, setPanelWidth] = useState(0)
       const [conversations, setConversations] = useState([])
       const [conversationsLoaded, setConversationsLoaded] = useState(false)
@@ -1507,6 +1515,7 @@ window.__ModuleLoader__.load({
           }
           return payload
         } catch (error) {
+          setNoticeTone('error')
           setNotice(error instanceof Error ? error.message : String(error))
           return null
         } finally {
@@ -1543,12 +1552,15 @@ window.__ModuleLoader__.load({
 
       const newBrowser = async () => {
         setNotice(null)
-        if (directTarget !== null && directTarget !== undefined) {
-          openConversation(directTarget)
-          return
-        }
         const rows = await loadConversations()
         if (rows.length === 0) {
+          // If the conversation list is temporarily unavailable, keep the
+          // direct target usable instead of turning + into a dead control.
+          if (directTarget !== null && directTarget !== undefined) {
+            openConversation(directTarget)
+            return
+          }
+          setNoticeTone('error')
           setNotice(t('v16.noConversations'))
           return
         }
@@ -1579,11 +1591,29 @@ window.__ModuleLoader__.load({
       const copyAddress = async (entry = selected) => {
         setMenuId(null)
         if (entry === null || typeof entry.url !== 'string' || entry.url === '') return
+        let copied = false
         try {
           await navigator.clipboard.writeText(entry.url)
+          copied = true
         } catch {
-          setNotice(entry.url)
+          // Clipboard permission can be denied in embedded/headless browsers.
+          // Fall back to the selection-based copy path before reporting failure.
+          try {
+            const area = document.createElement('textarea')
+            area.value = entry.url
+            area.setAttribute('readonly', 'readonly')
+            area.style.position = 'fixed'
+            area.style.left = '-9999px'
+            document.body.appendChild(area)
+            area.select()
+            copied = document.execCommand('copy')
+            area.remove()
+          } catch {
+            copied = false
+          }
         }
+        setNoticeTone(copied ? 'ok' : 'error')
+        setNotice(copied ? t('v16.copied') : t('v16.copyFailed'))
       }
 
       const closeSession = async (entry = selected) => {
@@ -1939,7 +1969,7 @@ window.__ModuleLoader__.load({
         h('style', null, CSS + V16_CSS),
         h('div', { className: 'dsh-bc16' },
           toolbar,
-          notice === null ? null : h('div', { className: 'dsh-bc16-notice', role: 'alert' },
+          notice === null ? null : h('div', { className: `dsh-bc16-notice${noticeTone === 'ok' ? ' is-ok' : ''}`, role: 'alert' },
             h('span', null, notice),
             h('button', { type: 'button', 'aria-label': t('notice.dismiss'), onClick: () => setNotice(null) }, '×'),
           ),

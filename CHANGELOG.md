@@ -4,6 +4,22 @@ All notable changes to `dsh-browser-cockpit` are recorded here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows semantic versioning.
 
+## [1.7.3] - 2026-11-30
+
+### Fixed
+
+- Screenshots use the layout viewport and `window.innerWidth/innerHeight`, so a
+  zoomed or proxy-served page no longer renders at half size inside a full
+  canvas.
+- Panel previews register the browser origin reported by the current page. A
+  local reverse proxy or alternate localhost port can no longer make the
+  overview recursively capture the DSH UI.
+- The `+` button opens the conversation picker again when more than one
+  conversation exists, even if the current conversation already has a page.
+- Copy-address reports success/failure; clipboard denial falls back to the
+  selection-based copy path before showing an error.
+- Preview failures now keep the failed state instead of using a stale closure.
+
 ## [1.7.2] - 2026-11-30
 
 ### Fixed
