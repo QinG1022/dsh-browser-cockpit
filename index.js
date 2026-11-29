@@ -53,6 +53,26 @@ export function apply(ctx, config = {}) {
     void session.dispose()
   }, 'browser-control: browser session')
 
+  // The Harness signs a browser in through a tokenized URL. Register those
+  // token values as redactions before any tool can return a page URL or body.
+  try {
+    const connection = ctx.get('connection')
+    const webServer = ctx.get('webServer')
+    const origin = webServer?.getOrigin?.()
+    if (connection?.authenticatedUrl !== undefined && typeof origin === 'string' && origin !== '') {
+      const authenticated = connection.authenticatedUrl(origin)
+      if (typeof authenticated === 'string') {
+        const tokenized = new URL(authenticated)
+        for (const value of tokenized.searchParams.values()) session.addRedaction(value)
+        if (tokenized.hash.includes('=')) {
+          for (const value of new URLSearchParams(tokenized.hash.slice(1)).values()) session.addRedaction(value)
+        }
+      }
+    }
+  } catch {
+    // No token available (or an older Host); tool-result scrubbing still runs.
+  }
+
   const resolveTarget = createTargetResolver(ctx)
   const activity = new ActivityLog()
   session.setSessionTitleResolver((sessionId) => {

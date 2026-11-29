@@ -170,10 +170,10 @@ Environment fallbacks: `DSH_BROWSER_PATH` and `DSH_BROWSER_PROFILE`.
 - The controlled Chrome uses **its own profile**; it does not read cookies from your everyday browser. That profile is persistent, so logins you perform there survive restarts.
 - Panel routes are served by the local Harness web server only (`127.0.0.1`). They reject non-loopback `Host` headers and cross-site `Sec-Fetch-Site` requests (403); `POST action` additionally requires a same-origin JSON request. Do not expose the Harness port to a network.
 - Opening the Harness URL itself signs the controlled Chrome in with the process token, then removes the token from the address bar; the token is not written to the activity log.
-- The agent can run arbitrary JavaScript in the controlled page (`browser_eval`). Navigation is limited to HTTP(S) on loopback or `allowedHosts`; `file://` is denied unless `allowFileUrls: true`. Use it only for pages you intend to inspect.
+- The agent can run arbitrary JavaScript in the controlled page (`browser_eval`). Main-frame navigation is limited to HTTP(S) on loopback or `allowedHosts`; `file://` is denied unless `allowFileUrls: true`. The policy is checked again on every committed main frame, so a 302 redirect, script navigation, meta refresh, or page-opened tab cannot escape the allowlist; a blocked page is replaced with `about:blank` and the state carries `navigation blocked: <url>`. Use it only for pages you intend to inspect.
 - Network headers are redacted for `authorization`, `cookie`, `set-cookie`, `proxy-authorization`, and API-key/token headers; bodies are bounded and returned only when you ask for them. Other request data still comes from the page you opened, so treat it as sensitive.
-- `secrets` values are replaced with `[redacted]` in console output, network URLs/bodies, cookies, storage, tool results, and activity details. Add the test tokens you care about; redaction is literal string replacement, not format detection. A secret with `domains` can be typed with `browser_type` only on those hosts.
-- Cookies and storage belong to the controlled Chrome profile. `browser_cookies`/`browser_storage` can read and modify them for any page the agent opens, so only point the browser at sites you trust it with.
+- `secrets` values are replaced with `[redacted]` in console output, network URLs/bodies, cookies, storage, every successful tool result (including `browser_eval`, snapshots, waits, and assertions), and activity details. Harness sign-in token values are registered automatically before any tool runs. Add the test tokens you care about; redaction is literal string replacement, not format detection. A secret with `domains` can be typed with `browser_type` only on those hosts.
+- Cookies and storage belong to the controlled Chrome profile. `browser_cookies`/`browser_storage` can read and modify them for any page the agent opens, so only point the browser at sites you trust it with. On a non-HTTP page, `browser_cookies` returns an empty list rather than falling back to every cookie in the profile.
 - `browser_storage export` writes a private JSON file containing raw cookies and localStorage; it returns the path and counts, not the values. Import only files you created, and delete them when done.
 - `browser_route` mocks run in-process: they intercept HTTP(S) requests from the controlled page but do not proxy traffic, and no mock data leaves this machine. Downloads are written to `downloadDir`.
 - No telemetry, no external requests beyond the pages you ask it to open.
@@ -212,6 +212,7 @@ index.js            Host plugin: one BrowserSession, tools, routes
 client.js           Client plugin: sidebar entry, panel, right tab, header icon, pill
 lib/browser.js      CDP browser contexts: launch, per-session pages, snapshot, click, type, capture
 lib/locators.js     Target locator parsing and page-side role/text matching
+lib/security.js     Loopback host parsing shared by routes and navigation policy
 lib/cdp.js          Minimal WebSocket CDP transport (Node's built-in WebSocket)
 lib/tools.js        Agent tool definitions + activity instrumentation
 lib/routes.js       Loopback routes (state, frame, stream, activity, thumb, action, sessions, overview, overview/stream, overview/action, session/frame.jpg)

@@ -170,10 +170,10 @@ pnpm dev          # 终端会打印地址，例如 http://localhost:5173
 - 受控 Chrome 使用**独立配置目录**，不读取你日常浏览器的 Cookie；该目录会持久保存，因此你在其中登录过的站点重启后仍然有效。
 - 面板路由只由本地 Harness Web 服务提供（`127.0.0.1`）。非回环 `Host` 和跨源 `Sec-Fetch-Site` 请求会直接返回 403；`POST action` 还要求同源 JSON 请求。不要把 Harness 端口暴露到网络。
 - 打开 Harness 自身地址时，插件会用进程 token 让受控 Chrome 登录一次，然后从地址栏移除 token；token 不会写进操作记录。
-- 智能体可以在受控页面里执行任意 JavaScript（`browser_eval`）。导航限制在回环或 `allowedHosts` 中的 HTTP(S) 地址；`file://` 默认拒绝，只有 `allowFileUrls: true` 才允许。只把它用在你打算检查的页面上。
+- 智能体可以在受控页面里执行任意 JavaScript（`browser_eval`）。主框架导航限制在回环或 `allowedHosts` 中的 HTTP(S) 地址；`file://` 默认拒绝，只有 `allowFileUrls: true` 才允许。每次主框架提交都会重新校验策略，因此 302 跳转、脚本跳转、meta refresh 或页面自己打开的新标签都不能绕过白名单；被挡的页面会回到 `about:blank`，状态里记录 `navigation blocked: <url>`。只把它用在你打算检查的页面上。
 - 网络请求头中的 `authorization`、`cookie`、`set-cookie`、`proxy-authorization` 和 API key/token 类字段会打码；响应体只在请求时读取，并限制长度。其余请求数据仍来自你打开的页面，按敏感信息对待。
-- `secrets` 里的值会在控制台输出、网络 URL/响应体、Cookie、存储、工具结果和操作详情中替换为 `[redacted]`。请把你在意的测试 token 加进去；这是字面替换，不是格式识别。配置了 `domains` 的密钥只能在这些主机上用 `browser_type` 输入。
-- Cookie 和存储属于受控 Chrome 的配置目录。`browser_cookies`/`browser_storage` 能读写智能体打开的任意页面，所以只让它访问你信任的站点。
+- `secrets` 里的值会在控制台输出、网络 URL/响应体、Cookie、存储、每个成功工具结果（包括 `browser_eval`、快照、等待和断言）和操作详情中替换为 `[redacted]`。Harness 登录 token 会在任何工具运行前自动加入脱敏列表。请把你在意的测试 token 加进去；这是字面替换，不是格式识别。配置了 `domains` 的密钥只能在这些主机上用 `browser_type` 输入。
+- Cookie 和存储属于受控 Chrome 的配置目录。`browser_cookies`/`browser_storage` 能读写智能体打开的任意页面，所以只让它访问你信任的站点。非 HTTP 页面上 `browser_cookies` 返回空列表，不会回退成读取整个配置目录的全部 Cookie。
 - `browser_storage export` 会写出包含原始 Cookie 和 localStorage 的私有 JSON 文件；工具只返回路径和数量，不返回值。只导入自己创建的文件，用完及时删除。
 - `browser_route` 的模拟在进程内完成：拦截受控页面的 HTTP(S) 请求，但不做代理，模拟数据不离开本机。下载会写到 `downloadDir`。
 - 无遥测；除了你让它打开的页面，不会发起外部请求。
@@ -212,6 +212,7 @@ index.js            Host 插件：一个 BrowserSession、工具、路由
 client.js           Client 插件：侧栏入口、面板、右侧栏标签、标题栏图标、状态胶囊
 lib/browser.js      CDP 浏览器上下文：启动、每会话页面、快照、点击、输入、截图
 lib/locators.js     定位串解析与页面内 role/text 匹配
+lib/security.js     路由与导航策略共用的回环主机解析
 lib/cdp.js          最小 WebSocket CDP 传输（Node 内置 WebSocket）
 lib/tools.js        工具定义与活动埋点
 lib/routes.js       回环路由（state、frame、stream、activity、thumb、action、sessions、overview、overview/stream、overview/action、session/frame.jpg）
