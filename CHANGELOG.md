@@ -4,6 +4,29 @@ All notable changes to `dsh-browser-cockpit` are recorded here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows semantic versioning.
 
+## [1.7.1] - 2026-11-30
+
+### Fixed
+
+- Tabs now keep a separate owner map per conversation, so a second tab in the
+  same conversation no longer steals ownership from the first one; closing the
+  current tab keeps the sibling manageable and preserves console capture.
+- Console follow-up lines now use the last entry sequence as their cursor, so
+  an action no longer repeats old console messages.
+- Downloads are written with Chrome's `allowAndName` behavior and renamed after
+  completion, so the reported `(1)` path exists and collisions are real.
+- Document requests are rejected at the Fetch request stage and `browser_open`
+  fails quickly when a redirect or script works around the navigation policy.
+- Storage-state export reads only the current browser context's cookies; path
+  containment resolves symlinked targets as well as roots.
+- `.localhost` subdomains are accepted as loopback, and tab summaries show the
+  last eight characters of the conversation id.
+
+### Added
+
+- E2E coverage for same-conversation multi-tab ownership, console after tab
+  close, real download paths and scoped storage-state export.
+
 ## [1.7.0] - 2026-11-30
 
 ### Added

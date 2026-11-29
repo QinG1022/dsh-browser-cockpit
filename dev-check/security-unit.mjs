@@ -21,6 +21,8 @@ await check('loopback exact', () => {
   assert.equal(isLoopbackHostname('127.evil.com'), false)
   assert.equal(isLoopbackHostname('127.0.0.1.attacker.net'), false)
   assert.equal(isLoopbackHostname('::1'), true)
+  assert.equal(isLoopbackHostname('app.localhost'), true)
+  assert.equal(isLoopbackHostname('evil.localhost.'), true)
   assert.equal(isLoopbackHost('localhost:3000'), true)
   assert.equal(isLoopbackHost('[::1]:3000'), true)
   assert.equal(isLoopbackHost('127.evil.com:3000'), false)

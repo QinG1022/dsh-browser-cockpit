@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { BrowserSession } from '../../lib/browser.js'
 import { check, cleanupTempDir, makeTempDir, startServer } from './helpers.mjs'
 
@@ -96,21 +96,59 @@ try {
   await session.open(`${server.origin}/download-page`)
   await session.click({ selector: '#dl' })
   const first = await session.waitForDownload({ timeoutMs: 12000 })
-  await check('download completed inside directory', () => {
+  await check('download completed inside directory', async () => {
     assert.equal(first?.state, 'completed')
     assert.equal(path.dirname(path.resolve(first.path)), path.resolve(downloadDir))
     const name = path.basename(first.path)
     assert.equal(name.includes('/'), false)
     assert.equal(name.includes('\\'), false)
     assert.equal(path.relative(downloadDir, path.resolve(first.path)).split(path.sep).includes('..'), false)
+    assert.equal(await readFile(first.path, 'utf8'), 'download boundary')
   })
   await session.open(`${server.origin}/download-page`)
   await session.click({ selector: '#dl' })
   const second = await session.waitForDownload({ timeoutMs: 12000 })
-  await check('second download is unique', () => {
+  await check('second download is unique', async () => {
     assert.equal(second?.state, 'completed')
     assert.equal(path.dirname(path.resolve(second.path)), path.resolve(downloadDir))
     assert.notEqual(second.path, first.path)
+    assert.equal(await readFile(second.path, 'utf8'), 'download boundary')
+  })
+
+  await session.enterSession('session-a')
+  await session.open(`${server.origin}/a`)
+  await session.setCookie({ name: 'scope', value: 'a', url: server.origin })
+  await session.enterSession('session-b')
+  await session.open(`${server.origin}/b`)
+  await session.setCookie({ name: 'scope', value: 'b', url: server.origin })
+  await session.enterSession('session-a')
+  await session.open(`${server.origin}/a`)
+  const statePath = path.join(stateRoot, 'state.json')
+  const state = await session.exportStorageState({ path: statePath })
+  await check('storage export is conversation-scoped', async () => {
+    assert.ok(state.cookies >= 1)
+    const raw = JSON.parse(await readFile(statePath, 'utf8'))
+    assert.equal(raw.cookies.some((cookie) => cookie.name === 'scope' && cookie.value === 'a'), true)
+    assert.equal(raw.cookies.some((cookie) => cookie.name === 'scope' && cookie.value === 'b'), false)
+  })
+
+  await session.open(`${server.origin}/a`)
+  await session.newTab(`${server.origin}/b`)
+  const sameTabs = await session.listTabsForSession('session-a')
+  await check('same session can own two tabs', () => {
+    assert.equal(sameTabs.tabs.length, 2)
+    assert.equal(sameTabs.tabs.every((tab) => tab.sessionId === 'session-a'), true)
+  })
+  await session.closeTab(sameTabs.current)
+  const afterClose = await session.listTabsForSession('session-a')
+  await check('closing current tab keeps sibling owner', () => {
+    assert.equal(afterClose.tabs.length, 1)
+    assert.equal(afterClose.tabs[0].sessionId, 'session-a')
+  })
+  await session.evaluate('console.error("after-tab-close")')
+  await check('console survives tab close', async () => {
+    const out = await session.readConsole()
+    assert.equal(out.entries.some((entry) => entry.text.includes('after-tab-close')), true)
   })
 } finally {
   await session.dispose()

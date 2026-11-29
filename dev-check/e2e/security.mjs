@@ -13,7 +13,7 @@ const server = await startServer({
     res.end('<!doctype html><title>security</title><div>SUPER-SECRET-1234</div>')
   },
   '/redirect': (req, res) => {
-    res.writeHead(302, { location: `http://blocked.localhost:${server.port}/page` })
+    res.writeHead(302, { location: 'http://blocked.invalid/page' })
     res.end()
   },
 })
@@ -29,6 +29,7 @@ await check('loopback exact', () => {
   assert.equal(isLoopbackHostname('127.1.2.3'), true)
   assert.equal(isLoopbackHostname('127.evil.com'), false)
   assert.equal(isLoopbackHostname('::1'), true)
+  assert.equal(isLoopbackHostname('app.localhost'), true)
   assert.equal(isLoopbackHost('localhost:3000'), true)
   assert.equal(isLoopbackHost('127.evil.com:3000'), false)
 })
@@ -86,7 +87,7 @@ try {
     assert.equal(session.redact('x SUPER-SECRET-1234 y HARNESS-TOKEN-123456'), 'x [redacted] y [redacted]')
   })
 
-  await session.evaluate(`location.href='http://blocked.localhost:${server.port}/page'`).catch(() => {})
+  await session.evaluate("location.href='http://blocked.invalid/page'").catch(() => {})
   await new Promise((resolve) => setTimeout(resolve, 1800))
   const blocked = session.getState()
   await check('script navigation blocked', () => {
@@ -100,6 +101,18 @@ try {
   await check('302 navigation blocked', () => {
     assert.equal(redirected.url, 'about:blank')
     assert.match(redirected.error ?? '', /navigation blocked/u)
+  })
+
+  await check('.localhost subdomain is allowed', async () => {
+    const state = await session.open(`http://app.localhost:${server.port}/page`)
+    assert.equal(state.title, 'security')
+  })
+
+  await check('blocked document rejected before navigation', async () => {
+    const started = Date.now()
+    await assert.rejects(session.open('http://blocked.invalid/'), /allowedHosts|blocked/u)
+    assert.ok(Date.now() - started < 4000, 'block should not wait for a network timeout')
+    assert.equal(String(session.getState().error ?? '').length, 0)
   })
 } finally {
   await session.dispose()

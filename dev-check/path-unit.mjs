@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { assertInsideRoots, isPathInside, safeDownloadName, uniqueDownloadPath } from '../lib/paths.js'
 
@@ -36,5 +38,38 @@ check('unique download path adds suffix', () => {
   const used = new Set([path.join(root, 'report.csv')])
   assert.equal(uniqueDownloadPath(root, 'report.csv', used), path.join(root, 'report (1).csv'))
 })
+
+const symlinkRoot = mkdtempSync(path.join(os.tmpdir(), 'dsh-bc-paths-'))
+try {
+  const inside = path.join(symlinkRoot, 'inside')
+  const outside = path.join(symlinkRoot, 'outside')
+  mkdirSync(inside)
+  mkdirSync(outside)
+  writeFileSync(path.join(outside, 'secret.txt'), 'secret')
+  try {
+    symlinkSync(outside, path.join(inside, 'linkdir'), 'junction')
+    check('symlink target outside root is rejected', () => {
+      assert.throws(
+        () => assertInsideRoots(path.join(inside, 'linkdir', 'secret.txt'), [inside], 'upload file'),
+        /must stay inside an allowed local directory/u,
+      )
+    })
+  } catch (error) {
+    if (error?.code !== 'EPERM' && error?.code !== 'EACCES') throw error
+    console.log('skip symlink target test: symlink permission unavailable')
+  }
+  const linkedRoot = path.join(symlinkRoot, 'root-link')
+  try {
+    symlinkSync(inside, linkedRoot, 'junction')
+    check('symlinked root still admits its real children', () => {
+      assert.equal(assertInsideRoots(path.join(inside, 'normal.txt'), [linkedRoot], 'upload file'), path.join(inside, 'normal.txt'))
+    })
+  } catch (error) {
+    if (error?.code !== 'EPERM' && error?.code !== 'EACCES') throw error
+    console.log('skip symlinked-root test: symlink permission unavailable')
+  }
+} finally {
+  rmSync(symlinkRoot, { recursive: true, force: true })
+}
 
 if (failed > 0) process.exitCode = 1
