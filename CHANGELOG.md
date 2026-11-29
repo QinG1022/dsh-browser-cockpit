@@ -4,6 +4,18 @@ All notable changes to `dsh-browser-cockpit` are recorded here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows semantic versioning.
 
+## [1.7.4] - 2026-11-30
+
+### Fixed
+
+- Panel preview captures now use the full page surface instead of a clipped and
+  scaled screenshot. A later `browser_screenshot` therefore keeps the complete
+  1440×900 viewport instead of drawing a 1280×800 page in the corner.
+- A conversation whose active tab is the DSH UI is now shown as a non-previewable
+  “Harness page” card instead of disappearing from the overview. The panel skips
+  its live stream/frame requests, so switching to the DSH tab no longer adds 409
+  noise or hides the conversation.
+
 ## [1.7.3] - 2026-11-30
 
 ### Fixed

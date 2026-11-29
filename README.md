@@ -186,7 +186,7 @@ Environment fallbacks: `DSH_BROWSER_PATH` and `DSH_BROWSER_PROFILE`.
 ## Limitations
 
 - One shared Chrome process, up to six isolated browser contexts. Each conversation's context has separate cookies, localStorage, and cache, but a Chrome process crash affects all of them. The overview grid shows only conversations with an open browser; closing one card disposes that context without touching the others.
-- The grid captures each session at 720px (quality 52) on activity change or every six seconds, so cards are near-live rather than frame-accurate. The single view polls an on-demand 1280px preview every 1.5s; only the active page has the full right-tab SSE stream. More than six contexts are refused.
+- The grid captures each session at full viewport size (quality 52) on activity change or every six seconds, and the single view polls a full-size preview every 1.5s; the browser scales the image down in CSS. Only the active page has the full right-tab SSE stream. A conversation whose current tab is the Harness UI gets a non-previewable “Harness page” card, and its stream/frame requests are skipped to avoid recursive capture. More than six contexts are refused.
 - The wide panel is read-only by design: navigation, clicks and typing stay in the right tab or agent tools. The panel's *Live view* switch changes the agent's active page; the preview does not.
 - Each session keeps its own console ring (400 entries, newest three errors on its card). Errors clear on that session's main-frame navigation or when its context closes, not when another conversation becomes active.
 - Network capture is per current page, in memory, capped at 300 requests; bodies are read on demand and binary bodies are decoded as text, which may be lossy.

@@ -207,6 +207,8 @@ window.__ModuleLoader__.load({
       'v16.logEmpty': 'No activity for this conversation yet.',
       'v16.errors': 'Errors',
       'v16.errorEmpty': 'No page errors.',
+      'v16.selfCard': 'Harness page',
+      'v16.selfBody': 'This tab is the Harness UI. Switch back to a project tab to preview it.',
       'v16.readonly': 'Read-only preview',
       'v16.railShow': 'Show activity',
       'v16.railHide': 'Hide activity',
@@ -314,6 +316,8 @@ window.__ModuleLoader__.load({
       'tab.inactive.body': 'This conversation gets its own page when the agent next uses the browser. Open the Browser panel to watch the active conversation.',
       'tab.none': 'No page yet',
       'tab.none.body': 'Use a browser tool, or open the Browser panel to start a page for this conversation.',
+      'tab.self': 'Showing the Harness UI',
+      'tab.self.body': 'The active tab is the Harness UI, so its live preview is disabled. Switch back to a project tab to resume the preview.',
       'tab.openPanel': 'Open the Browser panel',
       'tab.waiting': 'Waiting for the first action…',
       'tab.foot': '{url} · {width}×{height}',
@@ -358,6 +362,8 @@ window.__ModuleLoader__.load({
       'v16.logEmpty': '这个会话还没有操作记录。',
       'v16.errors': '错误',
       'v16.errorEmpty': '页面没有报错。',
+      'v16.selfCard': 'Harness 页面',
+      'v16.selfBody': '当前标签页是 Harness 自身，切回项目标签页后可预览。',
       'v16.readonly': '只读预览',
       'v16.railShow': '显示操作记录',
       'v16.railHide': '收起操作记录',
@@ -465,6 +471,8 @@ window.__ModuleLoader__.load({
       'tab.inactive.body': '智能体下次操作浏览器时，本会话会获得自己的页面。打开「浏览器」面板可查看当前会话。',
       'tab.none': '尚未打开浏览器',
       'tab.none.body': '使用浏览器工具，或打开「浏览器」面板，为本会话新建浏览器。',
+      'tab.self': '当前标签页是 Harness',
+      'tab.self.body': '当前标签页是 Harness 自身，实时预览已禁用。切回项目标签页后会自动恢复预览。',
       'tab.openPanel': '打开「浏览器」面板',
       'tab.waiting': '等待第一步操作…',
       'tab.foot': '{url} · {width}×{height}',
@@ -1136,9 +1144,10 @@ window.__ModuleLoader__.load({
       }, [])
 
       const active = typeof sessionId === 'string' && feed.state?.activeSessionId === sessionId
-      const running = active && feed.state?.running === true
+      const selfPage = active && feed.state?.selfPage === true
+      const running = active && selfPage !== true && feed.state?.running === true
       const live = useLiveFrame(running)
-      return { state: feed.state, activity: feed.activity, current: feed.current, offline: feed.offline, active, ...live, now, running }
+      return { state: feed.state, activity: feed.activity, current: feed.current, offline: feed.offline, active, selfPage, ...live, now, running }
     }
 
     /** Compact live view and timeline shown in the right sidebar beside the conversation. */
@@ -1160,9 +1169,11 @@ window.__ModuleLoader__.load({
       const hasOtherActive = typeof feed.state?.activeSessionId === 'string' && feed.state.activeSessionId !== sessionId
       const badgeText = !feed.active
         ? t(hasOtherActive ? 'tab.inactive' : 'tab.none')
-        : phase === 'running'
-          ? `${statusLabel} · ${frameAge < FRESH_MS ? t('stage.live') : t('stage.paused')}`
-          : statusLabel
+        : feed.selfPage
+          ? t('tab.self')
+          : phase === 'running'
+            ? `${statusLabel} · ${frameAge < FRESH_MS ? t('stage.live') : t('stage.paused')}`
+            : statusLabel
       // Panel/CLI actions carry no session id; including them would leak one
       // conversation's activity into every tab and pill.
       const belongs = (entry) => typeof sessionId === 'string' && entry.sessionId === sessionId
@@ -1183,12 +1194,17 @@ window.__ModuleLoader__.load({
         h('style', null, TAB_CSS),
         h('div', { className: 'dsh-bc-tab-stage' },
           feed.active
-            ? feed.frameUrl !== null
-              ? h('img', { className: 'dsh-bc-tab-frame', src: feed.frameUrl, alt: typeof feed.state?.title === 'string' ? feed.state.title : t('panel') })
-              : h('div', { className: 'dsh-bc-tab-empty' },
-                  h('span', null, t('tab.empty')),
+            ? feed.selfPage
+              ? h('div', { className: 'dsh-bc-tab-empty' },
+                  h('span', null, t('tab.self.body')),
                   h('button', { className: 'dsh-bc-btn', type: 'button', onClick: () => props.onOpenPanel?.() }, t('tab.openPanel')),
                 )
+              : feed.frameUrl !== null
+                ? h('img', { className: 'dsh-bc-tab-frame', src: feed.frameUrl, alt: typeof feed.state?.title === 'string' ? feed.state.title : t('panel') })
+                : h('div', { className: 'dsh-bc-tab-empty' },
+                    h('span', null, t('tab.empty')),
+                    h('button', { className: 'dsh-bc-btn', type: 'button', onClick: () => props.onOpenPanel?.() }, t('tab.openPanel')),
+                  )
             : h('div', { className: 'dsh-bc-tab-empty' },
                 h('span', null, t(hasOtherActive ? 'tab.inactive.body' : 'tab.none.body')),
                 h('button', { className: 'dsh-bc-btn', type: 'button', onClick: () => props.onOpenPanel?.() }, t('tab.openPanel')),
@@ -1472,8 +1488,9 @@ window.__ModuleLoader__.load({
       const runningCount = overviewSessions.filter((entry) => entry.running === true).length
       const railOpen = single && panelWidth >= 1100 && railPref
       const selectedIsActive = selected !== null && selected.sessionId === activeId
-      const live = useLiveFrame(single && mode === 'live' && selectedIsActive && feed.state?.running === true)
-      const preview = useSessionPreview(selected?.sessionId ?? null, single && selected !== null, 1280)
+      const selectedSelf = selected !== null && selected.selfPage === true
+      const live = useLiveFrame(single && mode === 'live' && selectedIsActive && selectedSelf !== true && feed.state?.running === true)
+      const preview = useSessionPreview(selected?.sessionId ?? null, single && selected !== null && selectedSelf !== true, 1280)
       const displayFrame = mode === 'live' && live.frameUrl !== null ? live.frameUrl : preview.frameUrl
       const displayAt = mode === 'live' && live.frameUrl !== null ? live.frameAt : preview.frameAt
       const selectedActivity = selected === null
@@ -1761,9 +1778,9 @@ window.__ModuleLoader__.load({
           },
         },
         h('div', { className: 'dsh-bc16-tile-media' },
-          frame !== undefined
+          frame !== undefined && entry.selfPage !== true
             ? h('img', { className: 'dsh-bc16-tile-frame', src: frame, alt: '', draggable: false })
-            : h('div', { className: 'dsh-bc16-tile-empty' }, t('overview.noFrame')),
+            : h('div', { className: 'dsh-bc16-tile-empty' }, entry.selfPage === true ? t('v16.selfCard') : t('overview.noFrame')),
           h('div', { className: 'dsh-bc16-tile-shade' }),
           h('div', { className: 'dsh-bc16-tile-top' },
             statusDot(entry),
@@ -1946,7 +1963,9 @@ window.__ModuleLoader__.load({
                         draggable: false,
                       })
                     : h('div', { className: 'dsh-bc16-canvas-center' },
-                        preview.failed ? t('v16.errorEmpty') : selected.phase === 'stopped' ? t('status.stopped') : t('overview.noFrame'),
+                        selected.selfPage === true
+                          ? t('v16.selfBody')
+                          : preview.failed ? t('v16.errorEmpty') : selected.phase === 'stopped' ? t('status.stopped') : t('overview.noFrame'),
                       ),
                   h('div', { className: 'dsh-bc16-live-chip' }, mode === 'live' ? t('v16.live') : t('v16.preview')),
                 ),
