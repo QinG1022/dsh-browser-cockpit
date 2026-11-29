@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { CdpConnection } from '../lib/cdp.js'
 import { normalizeUrl } from '../lib/browser.js'
 import { parseLocator } from '../lib/locators.js'
-import { isLoopbackHost, isLoopbackHostname } from '../lib/security.js'
+import { isLoopbackAddress, isLoopbackHost, isLoopbackHostname } from '../lib/security.js'
 
 const checks = []
 const check = async (name, fn) => {
@@ -24,6 +24,10 @@ await check('loopback exact', () => {
   assert.equal(isLoopbackHost('localhost:3000'), true)
   assert.equal(isLoopbackHost('[::1]:3000'), true)
   assert.equal(isLoopbackHost('127.evil.com:3000'), false)
+  assert.equal(isLoopbackAddress('127.0.0.1'), true)
+  assert.equal(isLoopbackAddress('::ffff:127.0.0.1'), true)
+  assert.equal(isLoopbackAddress('::1'), true)
+  assert.equal(isLoopbackAddress('203.0.113.10'), false)
 })
 await check('bare CSS with equals', () => {
   assert.equal(parseLocator('input[type=text]').kind, 'css')

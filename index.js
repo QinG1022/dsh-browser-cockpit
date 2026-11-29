@@ -12,6 +12,8 @@
  * - `idleTimeoutMs`: close the browser after this much inactivity; `0` disables (default 5 minutes).
  * - `downloadDir`: directory for page downloads; defaults to ~/.dsh/browser-control/downloads.
  * - `storageStateDir`: directory for exported storage-state files; defaults to ~/.dsh/browser-control/state.
+ * - `uploadRoots`: directories from which file uploads may read; defaults to the Host working directory and downloads.
+ * - `storageStateRoots`: directories allowed for storage-state import/export; defaults to the state dir.
  * - `secrets`: values to redact from tool output and activity details, as an array or `{ name: { value, domains? } }`.
  * - `allowedHosts`: extra HTTP hosts the browser may open, as a comma-separated string or array; loopback is always allowed.
  * - `allowFileUrls`: `true` permits `file://` navigation; defaults to false.
@@ -29,7 +31,7 @@ export const inject = ['tools']
 /**
  * Activate the plugin: one browser session, its tools, and its panel routes.
  * @param {object} ctx - the host plugin context.
- * @param {{ browserPath?: string, headless?: boolean, width?: number, height?: number, profileDir?: string, dialogBehavior?: 'dismiss' | 'accept' | 'manual', followNewTabs?: boolean, idleTimeoutMs?: number, downloadDir?: string, storageStateDir?: string, secrets?: unknown, allowedHosts?: string | string[], allowFileUrls?: boolean }} [config] - row configuration.
+ * @param {{ browserPath?: string, headless?: boolean, width?: number, height?: number, profileDir?: string, dialogBehavior?: 'dismiss' | 'accept' | 'manual', followNewTabs?: boolean, idleTimeoutMs?: number, downloadDir?: string, storageStateDir?: string, uploadRoots?: string[], storageStateRoots?: string[], secrets?: unknown, allowedHosts?: string | string[], allowFileUrls?: boolean }} [config] - row configuration.
  */
 export function apply(ctx, config = {}) {
   const settings = config !== null && typeof config === 'object' ? config : {}
@@ -44,6 +46,8 @@ export function apply(ctx, config = {}) {
     idleTimeoutMs: typeof settings.idleTimeoutMs === 'number' ? settings.idleTimeoutMs : undefined,
     downloadDir: typeof settings.downloadDir === 'string' ? settings.downloadDir : undefined,
     storageStateDir: typeof settings.storageStateDir === 'string' ? settings.storageStateDir : undefined,
+    uploadRoots: Array.isArray(settings.uploadRoots) ? settings.uploadRoots : undefined,
+    storageStateRoots: Array.isArray(settings.storageStateRoots) ? settings.storageStateRoots : undefined,
     secrets: settings.secrets,
     allowedHosts: settings.allowedHosts,
     allowFileUrls: settings.allowFileUrls === true,
