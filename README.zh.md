@@ -228,8 +228,8 @@ docs/               架构图
 
 - 无构建步骤、无 npm 依赖。
 - `npm run check` 检查 Host/Client/`lib/` 全部模块语法。
-- `npm test` 检查 29 个工具 schema、错误建议规则、安全/路径辅助函数、面板回环/同源策略，并用一个精简的 React 替身把左侧面板渲染一次，捕获组件里的未定义引用。
-- `npm run test:e2e` 会在临时 profile 中启动真实 Chrome：`security.mjs` 覆盖导航拦截与脱敏，`sessions.mjs` 覆盖每会话标签、上传根目录与下载边界。Chrome 不在默认路径时设置 `DSH_BROWSER_PATH`。
+- `npm test` 检查 29 个工具 schema、错误建议规则、安全/路径辅助函数、登录地址清理、面板回环/同源策略，并用一个精简的 React 替身把左侧面板渲染一次，捕获组件里的未定义引用。
+- `npm run test:e2e` 会在临时 profile 中启动真实 Chrome：`security.mjs` 覆盖导航拦截、被拦 iframe、脱敏与 token 清理，`sessions.mjs` 覆盖每会话标签、上传根目录与下载边界，`self-preview.mjs` 覆盖 Harness 自身页面预览安全。Chrome 不在默认路径时设置 `DSH_BROWSER_PATH`。
 - GitHub Actions 在 Node 22 上运行 `npm run check`、`npm test`，并用 Ubuntu 自带 Chrome 运行 E2E；详见 `dev-check/e2e/README.md`。
 - `npm run lab` 启动一个独立的模拟面板 API，并用普通 Chrome 标签页渲染真实的 `client.js`；内置 3 个演示会话和每会话错误角标，用来检查网格、单会话视图、记录栏和预览，不需要把 Harness 界面放进受控浏览器。
 - 更完整的开发期临时脚本不提交到仓库，另覆盖快照、表单、对话框、iframe、重连和崩溃恢复。

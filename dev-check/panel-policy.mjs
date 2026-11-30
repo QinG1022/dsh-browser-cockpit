@@ -7,11 +7,16 @@ import http from 'node:http'
 import { registerPanelRoutes } from '../lib/routes.js'
 
 let handler
+const selfOrigins = new Set()
 const fakeSession = {
   getState: () => ({ running: false, phase: 'stopped', errorCount: 0 }),
   getStateForSession: () => ({ running: false, phase: 'stopped', errorCount: 0, sessionActive: true }),
   capture: async () => Buffer.from('jpeg'),
   close: async () => {},
+  addSelfOrigin: (value) => {
+    selfOrigins.add(value)
+    return true
+  },
 }
 const fakeActivity = { begin: () => ({ id: 1 }), finish: () => {}, snapshot: () => ({ entries: [] }), thumbnail: () => null }
 const origin = 'http://127.0.0.1:1'
@@ -57,5 +62,12 @@ result = await request(action, { method: 'POST', headers: { 'sec-fetch-site': 's
 assert.equal(result.status, 400, 'same-origin POST reaches handler')
 result = await request(action, { method: 'POST', headers: { 'sec-fetch-site': 'same-site' }, body: { action: 'close' } })
 assert.equal(result.status, 403, 'same-site POST')
+const originQuery = encodeURIComponent('http://localhost:5173')
+result = await request(`${state}?origin=${originQuery}`, { headers: { 'sec-fetch-site': 'same-site' } })
+assert.equal(result.status, 403, 'rejected request still answers 403')
+assert.equal(selfOrigins.size, 0, 'rejected request must not register a self origin')
+result = await request(`${state}?origin=${originQuery}`, { headers: { 'sec-fetch-site': 'same-origin' } })
+assert.equal(result.status, 200, 'same-origin request registers its origin')
+assert.equal(selfOrigins.has('http://localhost:5173'), true, 'accepted origin is registered')
 server.close()
 console.log('ok panel source policy')

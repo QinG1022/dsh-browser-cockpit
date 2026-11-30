@@ -46,6 +46,10 @@ try {
   mkdirSync(inside)
   mkdirSync(outside)
   writeFileSync(path.join(outside, 'secret.txt'), 'secret')
+  writeFileSync(path.join(inside, 'report.csv'), 'old')
+  check('existing download on disk gets a suffix', () => {
+    assert.equal(uniqueDownloadPath(inside, 'report.csv', new Set()), path.join(inside, 'report (1).csv'))
+  })
   try {
     symlinkSync(outside, path.join(inside, 'linkdir'), 'junction')
     check('symlink target outside root is rejected', () => {

@@ -16,6 +16,10 @@ const server = await startServer({
     res.writeHead(302, { location: 'http://blocked.invalid/page' })
     res.end()
   },
+  '/iframe-page': (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' })
+    res.end('<!doctype html><title>iframe page</title><iframe src="http://blocked.invalid/page"></iframe><main>top stays</main>')
+  },
 })
 
 await check('normalize localhost:3000', () => {
@@ -113,6 +117,16 @@ try {
     await assert.rejects(session.open('http://blocked.invalid/'), /allowedHosts|blocked/u)
     assert.ok(Date.now() - started < 4000, 'block should not wait for a network timeout')
     assert.equal(String(session.getState().error ?? '').length, 0)
+  })
+
+  await check('blocked iframe does not blank the top page', async () => {
+    const state = await session.open(`${server.origin}/iframe-page`)
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    const after = session.getState()
+    assert.match(after.url, /\/iframe-page$/u)
+    assert.equal(after.url, `${server.origin}/iframe-page`)
+    assert.equal(after.title, 'iframe page')
+    assert.equal(await session.evaluate('document.querySelector("main")?.textContent'), 'top stays')
   })
 } finally {
   await session.dispose()

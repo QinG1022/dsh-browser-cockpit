@@ -207,6 +207,7 @@ window.__ModuleLoader__.load({
       'v16.logEmpty': 'No activity for this conversation yet.',
       'v16.errors': 'Errors',
       'v16.errorEmpty': 'No page errors.',
+      'v16.previewFailed': 'Live preview could not load.',
       'v16.selfCard': 'Harness page',
       'v16.selfBody': 'This tab is the Harness UI. Switch back to a project tab to preview it.',
       'v16.readonly': 'Read-only preview',
@@ -362,6 +363,7 @@ window.__ModuleLoader__.load({
       'v16.logEmpty': '这个会话还没有操作记录。',
       'v16.errors': '错误',
       'v16.errorEmpty': '页面没有报错。',
+      'v16.previewFailed': '实时预览加载失败。',
       'v16.selfCard': 'Harness 页面',
       'v16.selfBody': '当前标签页是 Harness 自身，切回项目标签页后可预览。',
       'v16.readonly': '只读预览',
@@ -1030,7 +1032,7 @@ window.__ModuleLoader__.load({
             const next = await response.json()
             acceptSessions(next)
             for (const entry of next.sessions ?? []) {
-              if (typeof entry.sessionId !== 'string') continue
+              if (typeof entry.sessionId !== 'string' || entry.selfPage === true) continue
               fetch(withSelfOrigin(`${BASE}overview/frame.jpg?sessionId=${encodeURIComponent(entry.sessionId)}`), { cache: 'no-store' })
                 .then((frame) => frame.ok ? frame.blob() : null)
                 .then((blob) => {
@@ -1490,7 +1492,11 @@ window.__ModuleLoader__.load({
       const selectedIsActive = selected !== null && selected.sessionId === activeId
       const selectedSelf = selected !== null && selected.selfPage === true
       const live = useLiveFrame(single && mode === 'live' && selectedIsActive && selectedSelf !== true && feed.state?.running === true)
-      const preview = useSessionPreview(selected?.sessionId ?? null, single && selected !== null && selectedSelf !== true, 1280)
+      const preview = useSessionPreview(
+        selected?.sessionId ?? null,
+        single && selected !== null && selectedSelf !== true && !(mode === 'live' && selectedIsActive),
+        1280,
+      )
       const displayFrame = mode === 'live' && live.frameUrl !== null ? live.frameUrl : preview.frameUrl
       const displayAt = mode === 'live' && live.frameUrl !== null ? live.frameAt : preview.frameAt
       const selectedActivity = selected === null
@@ -1965,7 +1971,7 @@ window.__ModuleLoader__.load({
                     : h('div', { className: 'dsh-bc16-canvas-center' },
                         selected.selfPage === true
                           ? t('v16.selfBody')
-                          : preview.failed ? t('v16.errorEmpty') : selected.phase === 'stopped' ? t('status.stopped') : t('overview.noFrame'),
+                          : preview.failed ? t('v16.previewFailed') : selected.phase === 'stopped' ? t('status.stopped') : t('overview.noFrame'),
                       ),
                   h('div', { className: 'dsh-bc16-live-chip' }, mode === 'live' ? t('v16.live') : t('v16.preview')),
                 ),

@@ -4,6 +4,25 @@ All notable changes to `dsh-browser-cockpit` are recorded here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows semantic versioning.
 
+## [1.7.5] - 2026-11-30
+
+### Fixed
+
+- A blocked third-party iframe no longer navigates the whole page to
+  `about:blank`. Only the main document can trigger a page-level block; child
+  frame documents are failed locally.
+- Panel source checks now run before the request origin is registered, so a
+  rejected cross-site, forged-Host, or forwarded request cannot mark a local
+  origin as the Harness UI.
+- The Harness sign-in address is rewritten from the requested URL, so the
+  process token is no longer kept in the address bar after login.
+- Download names are checked against existing files on disk as well as the
+  in-memory set, preventing overwrite after a restart.
+- A self (Harness) card no longer requests its preview frame, removing expected
+  503 noise and error-count inflation; live mode no longer polls the separate
+  preview endpoint alongside the stream.
+- Preview failures now use a dedicated message instead of “No page errors”.
+
 ## [1.7.4] - 2026-11-30
 
 ### Fixed

@@ -228,8 +228,8 @@ docs/               Architecture artwork
 
 - No build step and no npm dependencies.
 - `npm run check` validates syntax for the Host, client, and every `lib/` module.
-- `npm test` validates the 29 tool schemas, the actionable-error rules, security/path helpers, the panel's loopback/same-origin policy, and renders the left panel once in a React stand-in to catch broken component references.
-- `npm run test:e2e` launches a real Chrome in a temporary profile. It covers navigation blocking and redaction (`security.mjs`) and per-conversation tabs, upload roots and download containment (`sessions.mjs`). Set `DSH_BROWSER_PATH` when Chrome is not in a standard location.
+- `npm test` validates the 29 tool schemas, the actionable-error rules, security/path helpers, token-free address rewriting, the panel's loopback/same-origin policy, and renders the left panel once in a React stand-in to catch broken component references.
+- `npm run test:e2e` launches a real Chrome in a temporary profile. It covers navigation blocking, blocked iframes, redaction and token cleanup (`security.mjs`), per-conversation tabs, upload roots and download containment (`sessions.mjs`), and self-page preview safety (`self-preview.mjs`). Set `DSH_BROWSER_PATH` when Chrome is not in a standard location.
 - GitHub Actions runs `npm run check` and `npm test` on Node 22, plus the E2E job on Ubuntu Chrome. See `dev-check/e2e/README.md`.
 - `npm run lab` serves a standalone mock of the panel API and renders the real `client.js` in a normal Chrome tab. It includes three demo sessions and a per-session error badge, so you can inspect the grid, single view, rail and preview without loading the Harness UI inside the controlled browser.
 - The broader development-only scratch scripts are not committed; they also exercise snapshots, forms, dialogs, frames, reconnect and crash recovery.
