@@ -4,6 +4,21 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { BrowserSession } from '../../lib/browser.js'
 import { check, cleanupTempDir, makeTempDir, startServer } from './helpers.mjs'
 
+async function waitForValue(probe, timeoutMs = 6000) {
+  const deadline = Date.now() + timeoutMs
+  let lastError
+  while (Date.now() < deadline) {
+    try {
+      const value = await probe()
+      if (value) return value
+    } catch (error) {
+      lastError = error
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  throw lastError ?? new Error(`timed out after ${timeoutMs}ms`)
+}
+
 const root = await makeTempDir('dsh-bc-e2e-sessions-')
 const profileDir = path.join(root, 'profile')
 const downloadDir = path.join(root, 'downloads')
@@ -41,10 +56,15 @@ const server = await startServer({
     })
     res.end('download boundary')
   },
+  '/mock': (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/plain' })
+    res.end('real-mock')
+  },
 })
 
 const session = new BrowserSession({
   headless: true,
+  dialogBehavior: 'manual',
   profileDir,
   width: 900,
   height: 700,
@@ -149,6 +169,85 @@ try {
   await check('console survives tab close', async () => {
     const out = await session.readConsole()
     assert.equal(out.entries.some((entry) => entry.text.includes('after-tab-close')), true)
+  })
+
+  // v1.7.6 OI-22①: mocked routes belong to the session that added them. The
+  // real server answers `/mock` with `real-mock`, so any mocked answer is a leak.
+  await session.enterSession('session-a')
+  await session.open(`${server.origin}/a`)
+  const mockRoute = await session.addRoute({ urlPattern: `${server.origin}/mock`, body: 'mock-from-a', contentType: 'text/plain' })
+  await check('session A fetch hits its own mock', async () => {
+    assert.equal(await session.evaluate('fetch("/mock").then((response) => response.text())'), 'mock-from-a')
+  })
+  await session.enterSession('session-b')
+  await session.open(`${server.origin}/b`)
+  await check('session B does not hit the session A mock', async () => {
+    assert.equal(await session.evaluate('fetch("/mock").then((response) => response.text())'), 'real-mock')
+  })
+  await check('session B route list is scoped to B', async () => {
+    const routesB = await session.listRoutes()
+    assert.equal(routesB.some((route) => route.id === mockRoute.id), false)
+  })
+  await check('clearing routes in B keeps the A route', async () => {
+    await session.removeRoute('all')
+    await session.enterSession('session-a')
+    const routesA = await session.listRoutes()
+    assert.equal(routesA.some((route) => route.id === mockRoute.id), true)
+    assert.equal(await session.evaluate('fetch("/mock").then((response) => response.text())'), 'mock-from-a')
+  })
+  await check('clearing routes in A restores the real response', async () => {
+    await session.removeRoute('all')
+    assert.equal(await session.evaluate('fetch("/mock").then((response) => response.text())'), 'real-mock')
+  })
+
+  // v1.7.6 OI-22①: a manual dialog stays with session A, is not visible to B,
+  // and can still be answered after switching away and back (A must not freeze).
+  await session.enterSession('session-a')
+  await session.open(`${server.origin}/a`)
+  await session.evaluate("void setTimeout(() => confirm('dialog-a'), 50); 'armed'")
+  const dialogA = await waitForValue(async () => (await session.getStateForSession('session-a')).dialog)
+  await check('manual dialog is attached to its own session', () => {
+    assert.equal(dialogA.type, 'confirm')
+    assert.equal(dialogA.message, 'dialog-a')
+  })
+  await session.enterSession('session-b')
+  await session.open(`${server.origin}/b`)
+  await check('session B state does not expose the session A dialog', async () => {
+    const stateB = await session.getStateForSession('session-b')
+    assert.equal(stateB.dialog, null)
+  })
+  await check('handling a dialog on the wrong session fails cleanly', async () => {
+    await assert.rejects(() => session.handleDialog({ accept: true }), /no JavaScript dialog is waiting/u)
+  })
+  await session.enterSession('session-a')
+  const switchedBack = await session.getStateForSession('session-a')
+  await check('dialog survives switching away and back', () => {
+    assert.notEqual(switchedBack.dialog, null)
+    assert.equal(switchedBack.dialog.message, 'dialog-a')
+  })
+  await check('session A answers its dialog after switching back', async () => {
+    const result = await session.handleDialog({ accept: true })
+    assert.equal(result.accepted, true)
+    assert.equal(await session.evaluate('1 + 1'), 2)
+    assert.equal((await session.getStateForSession('session-a')).dialog, null)
+  })
+
+  // v1.7.6 OI-22①: closing a session that still has a pending dialog must
+  // release its dialogWaiters so other sessions are not held up.
+  await session.enterSession('session-a')
+  await session.open(`${server.origin}/a`)
+  await session.evaluate("void setTimeout(() => confirm('dialog-close'), 50); 'armed'")
+  await waitForValue(async () => (await session.getStateForSession('session-a')).dialog)
+  await session.closeSession('session-a')
+  await session.enterSession('session-b')
+  await check('closing a session with a pending dialog does not hang other sessions', async () => {
+    assert.equal(await session.evaluate('1 + 1'), 2)
+    assert.equal((await session.getStateForSession('session-b')).dialog, null)
+  })
+  await session.enterSession('session-a')
+  await check('session can be recreated after closing while a dialog was open', async () => {
+    await session.open(`${server.origin}/a`)
+    assert.equal(await session.evaluate('2 + 2'), 4)
   })
 } finally {
   await session.dispose()

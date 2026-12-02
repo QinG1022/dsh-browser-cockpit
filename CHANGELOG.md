@@ -4,6 +4,41 @@ All notable changes to `dsh-browser-cockpit` are recorded here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- A startup warning names configured secrets that were ignored because their
+  value is shorter than four characters; values are never logged.
+
+### Changed
+
+- A manual JavaScript dialog now belongs to the conversation whose page opened
+  it: it survives switching to another conversation and back, and can still be
+  answered with `browser_handle_dialog`. Closing a conversation releases the
+  dialog waiters its frozen page was holding.
+- `browser_route` rules are scoped to the conversation that added them:
+  `listRoutes`/`removeRoute` only see that conversation's rules, and a page only
+  uses routes owned by its own conversation.
+- `browser_upload_file` now defaults to the Host working directory (the DSH
+  workspace/project directory) plus the downloads directory when `uploadRoots`
+  is not configured. A rejected path reports the allowed roots.
+- Screenshot files get a four-character random suffix, so concurrent captures in
+  the same millisecond no longer overwrite each other. Pruning only matches
+  `shot-*.png` and only deletes regular files.
+- README documents the default upload roots and the two separate secret
+  thresholds (4 characters for configured values, 8 for automatic Harness token
+  registration).
+
+### Fixed
+
+- Panel POST bodies now answer `400` for invalid JSON and `413` for bodies over
+  64 KiB; a 413 is written before the remaining upload is drained, so the panel
+  receives the status instead of losing the connection.
+- When the panel origin cannot be determined (`getOrigin()` fails), expected
+  origins are derived from the validated loopback `Host` header instead of
+  accepting any `Origin`.
+
 ## [1.7.5] - 2026-11-30
 
 ### Fixed

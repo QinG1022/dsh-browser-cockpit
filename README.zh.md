@@ -102,7 +102,7 @@ pnpm dev          # 终端会打印地址，例如 http://localhost:5173
 | `browser_type` | 聚焦输入框、替换或追加内容，可选回车提交。用 `secret` 代替 `text` 可在允许的域名上输入配置好的密钥。 |
 | `browser_fill_form` | 用 JSON 字段列表一次填写多个文本框。 |
 | `browser_select` | 按值、可见标签或索引选择原生 `<select>` 选项。 |
-| `browser_upload_file` | 用 `uploadRoots` 内的绝对路径给文件输入框设置文件。 |
+| `browser_upload_file` | 用 `uploadRoots` 内的绝对路径给文件输入框设置文件；未配置时默认当前会话的 DSH 工作区/项目目录和下载目录，路径被拒时会列出允许根。 |
 | `browser_tabs` | 列出、打开、切换、关闭当前会话拥有的标签页；不能操作其他会话的页面。 |
 | `browser_key` | 发送按键或组合键（`Enter`、`Tab`、`Control+A` 等）。 |
 | `browser_wait_for` | 等待可见文本、选择器、URL 或网络空闲后再操作。 |
@@ -140,6 +140,7 @@ pnpm dev          # 终端会打印地址，例如 http://localhost:5173
     idleTimeoutMs: 300000
     downloadDir: 'C:\Users\you\.dsh\browser-control\downloads'
     storageStateDir: 'C:\Users\you\.dsh\browser-control\state'
+    # 可选；默认当前会话的 DSH 工作区/项目目录 + downloadDir
     uploadRoots: ['D:\work\my-project', 'C:\Users\you\.dsh\browser-control\downloads']
     storageStateRoots: ['C:\Users\you\.dsh\browser-control\state']
     allowedHosts: 'localhost,127.0.0.1,dev.example.com'
@@ -161,27 +162,27 @@ pnpm dev          # 终端会打印地址，例如 http://localhost:5173
 | `idleTimeoutMs` | `300000` | 无操作多久后关闭浏览器；`0` 表示不自动关闭。范围 0–24 小时。 |
 | `downloadDir` | `~/.dsh/browser-control/downloads` | 页面下载的保存目录。 |
 | `storageStateDir` | `~/.dsh/browser-control/state` | `browser_storage export` 写入私有 JSON 状态文件的目录。 |
-| `uploadRoots` | Host 工作目录 + 下载目录 | `browser_upload_file` 允许读取的本地目录；路径会做 realpath 校验。 |
+| `uploadRoots` | 当前会话的 DSH 工作区/项目目录 + `downloadDir` | `browser_upload_file` 允许读取的本地目录；路径会做 realpath 校验，被拒时错误会列出允许根。依赖 Host 的 `workingDirectory` 服务；该服务不可用时，回退到 Host 进程工作目录 + `downloadDir`。 |
 | `storageStateRoots` | `[storageStateDir]` | `browser_storage export/import` 允许读写的目录。 |
 | `allowedHosts` | 仅回环 | 额外允许访问的 HTTP 主机，逗号分隔或数组；支持 `*.example.com`。回环地址始终允许。 |
 | `allowFileUrls` | `false` | 是否允许 `file://` 导航。除非工作流需要本地文件，否则保持关闭。 |
-| `secrets` | `[]` | 字符串或 `{ value, domains? }` 记录。值会在工具文本、操作详情、控制台/网络输出、Cookie 和存储中替换为 `[redacted]`；带 `domains` 时 `browser_type` 只允许在这些主机输入。 |
+| `secrets` | `[]` | 字符串或 `{ value, domains? }` 记录。值会在工具文本、操作详情、控制台/网络输出、Cookie 和存储中替换为 `[redacted]`；带 `domains` 时 `browser_type` 只允许在这些主机输入。配置值短于 4 位会在启动时被忽略（只告警名称、不记录值）；Harness 登录 token 自动登记要求至少 8 位。 |
 
 环境变量回退：`DSH_BROWSER_PATH`、`DSH_BROWSER_PROFILE`。
 
 ## 安全与隐私
 
 - 受控 Chrome 使用**独立配置目录**，不读取你日常浏览器的 Cookie；该目录会持久保存，因此你在其中登录过的站点重启后仍然有效。
-- 面板路由只由本地 Harness Web 服务提供（`127.0.0.1`）。所有路由（包括 GET）都会拒绝非回环 `Host`、非回环 socket 对端、带 `X-Forwarded-For`/`Forwarded` 的请求，以及 `Sec-Fetch-Site` 不是 `same-origin`/`none` 的请求（403）；`Origin` 不匹配也会被拒绝。没有面板 token，因此不支持远程暴露，也不要把 Harness 端口放到网络转发器后面。
+- 面板路由只由本地 Harness Web 服务提供（`127.0.0.1`）。所有路由（包括 GET）都会拒绝非回环 `Host`、非回环 socket 对端、带 `X-Forwarded-For`/`Forwarded` 的请求，以及 `Sec-Fetch-Site` 不是 `same-origin`/`none` 的请求（403）；`Origin` 不匹配也会被拒绝。没有面板 token，因此不支持远程暴露，也不要把 Harness 端口放到网络转发器后面。面板 action 的 JSON body 上限 64 KiB：非法 JSON 返回 400，超大 body 返回 413（状态码在 drain 前发出）。
 - 打开 Harness 自身地址时，插件会用进程 token 让受控 Chrome 登录一次，然后从地址栏移除 token；token 不会写进操作记录。
 - 智能体可以在受控页面里执行任意 JavaScript（`browser_eval`）。主框架导航限制在回环或 `allowedHosts` 中的 HTTP(S) 地址；`file://` 默认拒绝，只有 `allowFileUrls: true` 才允许。每次主框架提交都会重新校验策略，因此 302 跳转、脚本跳转、meta refresh 或页面自己打开的新标签都不能绕过白名单；被挡的页面会回到 `about:blank`，状态里记录 `navigation blocked: <url>`。只把它用在你打算检查的页面上。
 - 网络请求头中的 `authorization`、`cookie`、`set-cookie`、`proxy-authorization` 和 API key/token 类字段会打码；响应体只在请求时读取，并限制长度。其余请求数据仍来自你打开的页面，按敏感信息对待。
-- `secrets` 里的值会在控制台输出、网络 URL/响应体、Cookie、存储、每个成功工具结果（包括 `browser_eval`、快照、等待和断言）和操作详情中替换为 `[redacted]`。Harness 登录 token 会在任何工具运行前自动加入脱敏列表。请把你在意的测试 token 加进去；这是字面替换，不是格式识别。配置了 `domains` 的密钥只能在这些主机上用 `browser_type` 输入。
+- `secrets` 里的值会在控制台输出、网络 URL/响应体、Cookie、存储、每个成功工具结果（包括 `browser_eval`、快照、等待和断言）和操作详情中替换为 `[redacted]`。Harness 登录 token 会在任何工具运行前自动加入脱敏列表。配置的 secret 值短于 4 位会在启动时被忽略并告警其名称（从不记录值）；8 位门槛只用于 Harness 登录 token 的自动登记。请把你在意的测试 token 加进去；这是字面替换，不是格式识别。配置了 `domains` 的密钥只能在这些主机上用 `browser_type` 输入。
 - Cookie 和存储属于受控 Chrome 的配置目录。`browser_cookies`/`browser_storage` 能读写智能体打开的任意页面，所以只让它访问你信任的站点。非 HTTP 页面上 `browser_cookies` 返回空列表，不会回退成读取整个配置目录的全部 Cookie。
-- `browser_storage export` 会写出包含原始 Cookie 和 localStorage 的私有 JSON 文件；工具只返回路径和数量，不返回值。只导入自己创建的文件，用完及时删除。上传和状态文件只能位于 `uploadRoots` / `storageStateRoots` 内；根目录之外的路径即使存在也会被拒绝。
+- `browser_storage export` 会写出包含原始 Cookie 和 localStorage 的私有 JSON 文件；工具只返回路径和数量，不返回值。只导入自己创建的文件，用完及时删除。上传和状态文件只能位于 `uploadRoots` / `storageStateRoots` 内；根目录之外的路径即使存在也会被拒绝。未配置 `uploadRoots` 时默认使用当前会话的 DSH 工作区/项目目录加 `downloadDir`，路径被拒时错误会列出允许根。
 - `browser_route` 的模拟在进程内完成：拦截受控页面的 HTTP(S) 请求，但不做代理，模拟数据不离开本机。下载会写到 `downloadDir`。
 - 无遥测；除了你让它打开的页面，不会发起外部请求。
-- 操作记录和缩略图保存在 Host 内存里（60 条、30 张缩略图），Host 插件重载或应用重启后清空。磁盘截图位于系统临时目录（`dsh-browser-control`），只保留最近 40 张；下载文件会留在 `downloadDir`，直到你手动删除。
+- 操作记录和缩略图保存在 Host 内存里（60 条、30 张缩略图），Host 插件重载或应用重启后清空。磁盘截图位于系统临时目录（`dsh-browser-control`），文件名带 4 位随机后缀，避免同毫秒并发覆盖；只清理 `shot-*.png` 普通文件并保留最近 40 张；下载文件会留在 `downloadDir`，直到你手动删除。
 
 ## 已知限制
 
@@ -192,7 +193,7 @@ pnpm dev          # 终端会打印地址，例如 http://localhost:5173
 - 默认跟随当前页面打开的新标签页；`followNewTabs: false` 可关闭。
 - 同源 iframe 和开放 shadow DOM 内的元素会进入快照并支持定位；跨域/OOPIF iframe 和 closed shadow root 无法检查。
 - 网络记录按当前页面保存在内存中，最多 300 条；响应体按需读取，二进制体会按文本解码，可能有损。
-- 请求模拟在启用期间作用于受控浏览器（含子资源），不是系统代理，不影响其他应用；规则跨标签页保留，但重启后不保存。
+- 请求模拟在启用期间作用于受控浏览器（含子资源），不是系统代理，不影响其他应用；规则跨标签页保留，但重启后不保存。规则只属于添加它的会话：其他会话页面不会命中，关闭会话即丢弃。
 - Cookie 和存储默认作用于当前上下文的源（也可指定 URL）；每个会话有独立上下文，可以同时保持不同账号。storage-state 导出包含 Cookie 和当前源的 localStorage。
 - 下载通过 Chrome 的下载事件收集；被取消的下载会留下记录但没有文件。文件名会降为安全 basename，重名自动加序号，因此页面不能覆盖较早的下载，也不能逃出 `downloadDir`。
 - 空闲清理会在 `idleTimeoutMs` 内没有工具调用后关闭整个浏览器；下次调用会重新启动上下文。需要长时间挂着时设为 `0`。
@@ -229,7 +230,7 @@ docs/               架构图
 - 无构建步骤、无 npm 依赖。
 - `npm run check` 检查 Host/Client/`lib/` 全部模块语法。
 - `npm test` 检查 29 个工具 schema、错误建议规则、安全/路径辅助函数、登录地址清理、面板回环/同源策略，并用一个精简的 React 替身把左侧面板渲染一次，捕获组件里的未定义引用。
-- `npm run test:e2e` 会在临时 profile 中启动真实 Chrome：`security.mjs` 覆盖导航拦截、被拦 iframe、脱敏与 token 清理，`sessions.mjs` 覆盖每会话标签、上传根目录与下载边界，`self-preview.mjs` 覆盖 Harness 自身页面预览安全。Chrome 不在默认路径时设置 `DSH_BROWSER_PATH`。
+- `npm run test:e2e` 会在临时 profile 中启动真实 Chrome：`security.mjs` 覆盖导航拦截、被拦 iframe、脱敏与 token 清理，`sessions.mjs` 覆盖每会话标签、dialog 与 route 作用域、上传根目录与下载边界，`self-preview.mjs` 覆盖 Harness 自身页面预览安全。Chrome 不在默认路径时设置 `DSH_BROWSER_PATH`。
 - GitHub Actions 在 Node 22 上运行 `npm run check`、`npm test`，并用 Ubuntu 自带 Chrome 运行 E2E；详见 `dev-check/e2e/README.md`。
 - `npm run lab` 启动一个独立的模拟面板 API，并用普通 Chrome 标签页渲染真实的 `client.js`；内置 3 个演示会话和每会话错误角标，用来检查网格、单会话视图、记录栏和预览，不需要把 Harness 界面放进受控浏览器。
 - 更完整的开发期临时脚本不提交到仓库，另覆盖快照、表单、对话框、iframe、重连和崩溃恢复。
@@ -240,6 +241,7 @@ docs/               架构图
 | 现象 | 处理 |
 |---|---|
 | `no Chrome or Edge executable was found` | 安装 Chrome/Edge，或配置 `browserPath`。 |
+| 上传被拒：`... must stay inside an allowed local directory` | 错误会列出允许根；把路径放到其中之一，或使用默认根（当前会话的 DSH 工作区/项目目录 + `downloadDir`）。 |
 | `the browser exited immediately` | 上次异常退出遗留的受控 Chrome 占用了 profile。新版会尝试接管并保留原页面；仍失败时，关闭使用该 profile 的 Chrome，或换 `profileDir`。 |
 | `timed out waiting for the browser debugging port` | 关掉使用该配置目录的遗留 Chrome 窗口。 |
 | 安装后侧栏没有入口 | 刷新一次 DSH 窗口。 |

@@ -102,7 +102,7 @@ Closing the right tab is remembered for that session, so it will not pop open ag
 | `browser_type` | Focus a field, replace or append its content, optionally press Enter. Pass `secret` instead of `text` to type a configured secret only on its allowed domains. |
 | `browser_fill_form` | Fill several text fields in one call from a JSON field list. |
 | `browser_select` | Choose a native `<select>` option by value, label, or index. |
-| `browser_upload_file` | Set files on a file input from absolute paths inside `uploadRoots`. |
+| `browser_upload_file` | Set files on a file input from absolute paths inside `uploadRoots`; when unset, the defaults are the current conversation's DSH workspace/project directory and the downloads directory. A rejected path lists the allowed roots. |
 | `browser_tabs` | List, open, switch, and close pages owned by the current conversation; another session's page cannot be selected or closed. |
 | `browser_key` | Send a key or chord (`Enter`, `Tab`, `Control+A`, …). |
 | `browser_wait_for` | Wait for visible text, a selector, a URL, or network idle before acting. |
@@ -140,6 +140,7 @@ Values can be set on the plugin's bundle row (a matching row override replaces i
     idleTimeoutMs: 300000
     downloadDir: 'C:\Users\you\.dsh\browser-control\downloads'
     storageStateDir: 'C:\Users\you\.dsh\browser-control\state'
+    # Optional; defaults to this conversation's DSH workspace/project directory + downloadDir
     uploadRoots: ['D:\work\my-project', 'C:\Users\you\.dsh\browser-control\downloads']
     storageStateRoots: ['C:\Users\you\.dsh\browser-control\state']
     allowedHosts: 'localhost,127.0.0.1,dev.example.com'
@@ -161,27 +162,27 @@ Values can be set on the plugin's bundle row (a matching row override replaces i
 | `idleTimeoutMs` | `300000` | Close the browser after this much inactivity; `0` disables. Clamped to 0–24 hours. |
 | `downloadDir` | `~/.dsh/browser-control/downloads` | Where page downloads are saved. |
 | `storageStateDir` | `~/.dsh/browser-control/state` | Where `browser_storage export` writes private JSON state files. |
-| `uploadRoots` | Host working directory + download dir | Local directories `browser_upload_file` may read from. Paths are realpath-checked. |
+| `uploadRoots` | current conversation's DSH workspace/project directory + `downloadDir` | Local directories `browser_upload_file` may read from. Paths are realpath-checked; a rejected upload error lists the allowed roots. Resolved through the Host `workingDirectory` service; if that service is unavailable, uploads fall back to the Host process working directory plus `downloadDir`. |
 | `storageStateRoots` | `[storageStateDir]` | Directories `browser_storage export/import` may read or write. |
 | `allowedHosts` | loopback only | Extra HTTP hosts the browser may navigate to, comma-separated or as an array; supports `*.example.com`. Loopback is always allowed. |
 | `allowFileUrls` | `false` | Permit `file://` navigation. Keep it off unless the workflow needs local files. |
-| `secrets` | `[]` | Strings or `{ value, domains? }` records. Values are replaced with `[redacted]` in tool text, activity details, console/network output, cookies, and storage. With `domains`, `browser_type` may use the secret only on those hosts. |
+| `secrets` | `[]` | Strings or `{ value, domains? }` records. Values are replaced with `[redacted]` in tool text, activity details, console/network output, cookies, and storage. With `domains`, `browser_type` may use the secret only on those hosts. Configured values shorter than 4 characters are ignored at startup (their names are logged once, never the values); Harness sign-in tokens are registered automatically only when at least 8 characters long. |
 
 Environment fallbacks: `DSH_BROWSER_PATH` and `DSH_BROWSER_PROFILE`.
 
 ## Security and privacy
 
 - The controlled Chrome uses **its own profile**; it does not read cookies from your everyday browser. That profile is persistent, so logins you perform there survive restarts.
-- Panel routes are served by the local Harness web server only (`127.0.0.1`). Every route, read or write, rejects non-loopback `Host` headers, non-loopback socket peers, `X-Forwarded-For`/`Forwarded` requests, and any `Sec-Fetch-Site` other than `same-origin`/`none` (403); a mismatched `Origin` is also refused. There is no panel token: remote exposure is unsupported, so do not put the Harness port behind a network forwarder.
+- Panel routes are served by the local Harness web server only (`127.0.0.1`). Every route, read or write, rejects non-loopback `Host` headers, non-loopback socket peers, `X-Forwarded-For`/`Forwarded` requests, and any `Sec-Fetch-Site` other than `same-origin`/`none` (403); a mismatched `Origin` is also refused. There is no panel token: remote exposure is unsupported, so do not put the Harness port behind a network forwarder. Panel action JSON bodies are capped at 64 KiB: malformed JSON is answered with 400 and an oversized body with 413 (the status is sent before the upload is drained).
 - Opening the Harness URL itself signs the controlled Chrome in with the process token, then removes the token from the address bar; the token is not written to the activity log.
 - The agent can run arbitrary JavaScript in the controlled page (`browser_eval`). Main-frame navigation is limited to HTTP(S) on loopback or `allowedHosts`; `file://` is denied unless `allowFileUrls: true`. The policy is checked again on every committed main frame, so a 302 redirect, script navigation, meta refresh, or page-opened tab cannot escape the allowlist; a blocked page is replaced with `about:blank` and the state carries `navigation blocked: <url>`. Use it only for pages you intend to inspect.
 - Network headers are redacted for `authorization`, `cookie`, `set-cookie`, `proxy-authorization`, and API-key/token headers; bodies are bounded and returned only when you ask for them. Other request data still comes from the page you opened, so treat it as sensitive.
-- `secrets` values are replaced with `[redacted]` in console output, network URLs/bodies, cookies, storage, every successful tool result (including `browser_eval`, snapshots, waits, and assertions), and activity details. Harness sign-in token values are registered automatically before any tool runs. Add the test tokens you care about; redaction is literal string replacement, not format detection. A secret with `domains` can be typed with `browser_type` only on those hosts.
+- `secrets` values are replaced with `[redacted]` in console output, network URLs/bodies, cookies, storage, every successful tool result (including `browser_eval`, snapshots, waits, and assertions), and activity details. Harness sign-in token values are registered automatically before any tool runs. Configured secrets shorter than 4 characters are ignored at startup with a warning that names them (values are never logged); the 8-character minimum applies separately to automatic Harness sign-in token registration. Add the test tokens you care about; redaction is literal string replacement, not format detection. A secret with `domains` can be typed with `browser_type` only on those hosts.
 - Cookies and storage belong to the controlled Chrome profile. `browser_cookies`/`browser_storage` can read and modify them for any page the agent opens, so only point the browser at sites you trust it with. On a non-HTTP page, `browser_cookies` returns an empty list rather than falling back to every cookie in the profile.
-- `browser_storage export` writes a private JSON file containing raw cookies and localStorage; it returns the path and counts, not the values. Import only files you created, and delete them when done. Uploads and state files are restricted to `uploadRoots` / `storageStateRoots`; paths outside those roots are refused even if they exist.
+- `browser_storage export` writes a private JSON file containing raw cookies and localStorage; it returns the path and counts, not the values. Import only files you created, and delete them when done. Uploads and state files are restricted to `uploadRoots` / `storageStateRoots`; paths outside those roots are refused even if they exist. When `uploadRoots` is not configured, uploads default to the current conversation's DSH workspace/project directory plus `downloadDir`, and a refused path error lists the allowed roots.
 - `browser_route` mocks run in-process: they intercept HTTP(S) requests from the controlled page but do not proxy traffic, and no mock data leaves this machine. Downloads are written to `downloadDir`.
 - No telemetry, no external requests beyond the pages you ask it to open.
-- Activity history and thumbnails live in Host memory (60 entries, 30 thumbnails) and are lost when the Host plugin reloads or the app restarts. Screenshots on disk live under the OS temp directory (`dsh-browser-control`) and are pruned to the newest 40. Downloads remain in `downloadDir` until you delete them.
+- Activity history and thumbnails live in Host memory (60 entries, 30 thumbnails) and are lost when the Host plugin reloads or the app restarts. Screenshots on disk live under the OS temp directory (`dsh-browser-control`), get a four-character random suffix so concurrent captures do not overwrite each other, and only `shot-*.png` regular files are pruned to the newest 40. Downloads remain in `downloadDir` until you delete them.
 
 ## Limitations
 
@@ -190,7 +191,7 @@ Environment fallbacks: `DSH_BROWSER_PATH` and `DSH_BROWSER_PROFILE`.
 - The wide panel is read-only by design: navigation, clicks and typing stay in the right tab or agent tools. The panel's *Live view* switch changes the agent's active page; the preview does not.
 - Each session keeps its own console ring (400 entries, newest three errors on its card). Errors clear on that session's main-frame navigation or when its context closes, not when another conversation becomes active.
 - Network capture is per current page, in memory, capped at 300 requests; bodies are read on demand and binary bodies are decoded as text, which may be lossy.
-- Route mocks apply to the controlled browser (including subresources) while enabled; they are not a system proxy and do not affect other apps. Route rules survive tab switches but are not persisted across restarts.
+- Route mocks apply to the controlled browser (including subresources) while enabled; they are not a system proxy and do not affect other apps. Route rules survive tab switches but are not persisted across restarts. Rules are scoped to the conversation that added them: another conversation's page never sees them, and closing a conversation drops its routes.
 - Cookies and storage calls act on the current context's origin unless a URL is given; each session has its own context, so two sessions can hold different accounts without logging each other out. Storage-state export covers cookies plus the current origin's localStorage.
 - Downloads are collected from the controlled page with Chrome's download events; a canceled download keeps a record but has no file. Filenames are reduced to a safe basename and collision-suffixed, so a page cannot overwrite an earlier download or escape `downloadDir`.
 - Idle cleanup closes the whole browser after `idleTimeoutMs` of no tool calls; the next call starts fresh contexts. Set `0` if you need it to stay up between long gaps.
@@ -229,7 +230,7 @@ docs/               Architecture artwork
 - No build step and no npm dependencies.
 - `npm run check` validates syntax for the Host, client, and every `lib/` module.
 - `npm test` validates the 29 tool schemas, the actionable-error rules, security/path helpers, token-free address rewriting, the panel's loopback/same-origin policy, and renders the left panel once in a React stand-in to catch broken component references.
-- `npm run test:e2e` launches a real Chrome in a temporary profile. It covers navigation blocking, blocked iframes, redaction and token cleanup (`security.mjs`), per-conversation tabs, upload roots and download containment (`sessions.mjs`), and self-page preview safety (`self-preview.mjs`). Set `DSH_BROWSER_PATH` when Chrome is not in a standard location.
+- `npm run test:e2e` launches a real Chrome in a temporary profile. It covers navigation blocking, blocked iframes, redaction and token cleanup (`security.mjs`), per-conversation tabs, dialogs and route scoping, upload roots and download containment (`sessions.mjs`), and self-page preview safety (`self-preview.mjs`). Set `DSH_BROWSER_PATH` when Chrome is not in a standard location.
 - GitHub Actions runs `npm run check` and `npm test` on Node 22, plus the E2E job on Ubuntu Chrome. See `dev-check/e2e/README.md`.
 - `npm run lab` serves a standalone mock of the panel API and renders the real `client.js` in a normal Chrome tab. It includes three demo sessions and a per-session error badge, so you can inspect the grid, single view, rail and preview without loading the Harness UI inside the controlled browser.
 - The broader development-only scratch scripts are not committed; they also exercise snapshots, forms, dialogs, frames, reconnect and crash recovery.
@@ -240,6 +241,7 @@ docs/               Architecture artwork
 | Symptom | Fix |
 |---|---|
 | `no Chrome or Edge executable was found` | Install Chrome/Edge, or set `browserPath`. |
+| Upload rejected: `... must stay inside an allowed local directory` | The error lists the allowed roots. Pass a path under one of them, or rely on the default (current conversation's DSH workspace/project directory + `downloadDir`). |
 | `the browser exited immediately` | A leftover controlled Chrome held the profile. Recent versions adopt it and keep its page; if that fails, close Chrome processes using this profile or set a different `profileDir`. |
 | `timed out waiting for the browser debugging port` | Close leftover Chrome windows that use this profile. |
 | Sidebar entry missing after install | Refresh the DSH window once. |

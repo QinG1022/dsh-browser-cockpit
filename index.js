@@ -35,6 +35,26 @@ export const inject = ['tools']
  */
 export function apply(ctx, config = {}) {
   const settings = config !== null && typeof config === 'object' ? config : {}
+  // File uploads stay inside an allowlist. When the operator did not configure
+  // one explicitly, resolve the Host working directory for the calling session
+  // instead of the plugin process directory.
+  const uploadRootsResolver = (sessionId) => {
+    try {
+      const workingDirectory = ctx.get('workingDirectory')
+      if (workingDirectory === undefined || workingDirectory === null) return []
+      if (typeof sessionId === 'string' && sessionId !== '') {
+        const live = ctx.get('sessions')?.get?.(sessionId)
+        if (live !== undefined) {
+          const fromSession = workingDirectory.get?.(live)
+          if (typeof fromSession === 'string' && fromSession !== '') return [fromSession]
+        }
+      }
+      const fallback = workingDirectory.defaultDirectory
+      return typeof fallback === 'string' && fallback !== '' ? [fallback] : []
+    } catch {
+      return []
+    }
+  }
   const session = new BrowserSession({
     browserPath: typeof settings.browserPath === 'string' ? settings.browserPath : undefined,
     headless: settings.headless !== false,
@@ -47,6 +67,7 @@ export function apply(ctx, config = {}) {
     downloadDir: typeof settings.downloadDir === 'string' ? settings.downloadDir : undefined,
     storageStateDir: typeof settings.storageStateDir === 'string' ? settings.storageStateDir : undefined,
     uploadRoots: Array.isArray(settings.uploadRoots) ? settings.uploadRoots : undefined,
+    uploadRootsResolver,
     storageStateRoots: Array.isArray(settings.storageStateRoots) ? settings.storageStateRoots : undefined,
     secrets: settings.secrets,
     allowedHosts: settings.allowedHosts,
@@ -56,6 +77,20 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => () => {
     void session.dispose()
   }, 'browser-control: browser session')
+
+  // Secrets shorter than four characters cannot be redacted reliably; warn
+  // about their names (never their values) so a misconfiguration is visible.
+  try {
+    const dropped = session.droppedSecretNames
+    if (dropped.length > 0) {
+      const message = `browser-control: ignored ${dropped.length} secret(s) shorter than 4 characters: ${dropped.join(', ')}`
+      const logger = ctx.get('logger')
+      if (typeof logger?.warn === 'function') logger.warn(message)
+      else console.warn(message)
+    }
+  } catch {
+    // Startup diagnostics must never prevent the plugin from loading.
+  }
 
   // The Harness signs a browser in through a tokenized URL. Register those
   // token values as redactions before any tool can return a page URL or body.
