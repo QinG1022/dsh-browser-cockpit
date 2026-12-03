@@ -4,7 +4,7 @@ All notable changes to `dsh-browser-cockpit` are recorded here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows semantic versioning.
 
-## [Unreleased]
+## [1.7.6] - 2026-12-03
 
 ### Added
 
