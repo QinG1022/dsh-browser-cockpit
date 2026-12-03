@@ -78,12 +78,13 @@ export function apply(ctx, config = {}) {
     void session.dispose()
   }, 'browser-control: browser session')
 
-  // Secrets shorter than four characters cannot be redacted reliably; warn
-  // about their names (never their values) so a misconfiguration is visible.
+  // Secret values that are empty, non-string, missing, or shorter than four
+  // characters cannot be redacted reliably; warn about their names (never
+  // their values) so a misconfiguration is visible.
   try {
     const dropped = session.droppedSecretNames
     if (dropped.length > 0) {
-      const message = `browser-control: ignored ${dropped.length} secret(s) shorter than 4 characters: ${dropped.join(', ')}`
+      const message = `browser-control: ignored ${dropped.length} invalid secret(s): ${dropped.join(', ')}`
       const logger = ctx.get('logger')
       if (typeof logger?.warn === 'function') logger.warn(message)
       else console.warn(message)

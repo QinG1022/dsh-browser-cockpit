@@ -171,6 +171,20 @@ const server = await startServer({
     res.writeHead(200, { 'content-type': 'text/plain' })
     res.end('real-mock')
   },
+  '/popup-open': (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' })
+    res.end('<!doctype html><title>Popup opener</title>'
+      + '<a id="popup-link" href="/popup-alert" target="_blank">popup</a>'
+      + '<button id="popup-self-button" onclick="window.open(\'/popup-self-close\')">self</button>')
+  },
+  '/popup-alert': (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' })
+    res.end('<!doctype html><title>popup-page</title><script>alert(\'popup-dialog\')</script>')
+  },
+  '/popup-self-close': (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' })
+    res.end('<!doctype html><title>popup-close</title><script>window.close()</script>')
+  },
 })
 
 const session = new BrowserSession({
@@ -409,6 +423,58 @@ try {
     assert.match(state.error, /navigation blocked: http:\/\/blocked\.invalid\/main is not allowed by the navigation policy/u)
     assert.equal(await session.evaluate('1 + 1'), 2)
   })
+
+  // v1.7.7 A3/OI-32: a popup can raise a manual dialog before the delayed
+  // follow establishes its owner. The dialog must be stashed for the opener
+  // conversation, adopted when the owner is recorded, and answerable instead
+  // of freezing the popup unanswered.
+  await session.open(`${server.origin}/popup-open`)
+  await session.click({ selector: '#popup-link' })
+  const popupDialog = await waitForValue(async () => {
+    const current = await session.getStateForSession('session-a')
+    return current.dialog?.message === 'popup-dialog' ? current.dialog : null
+  }, 8000)
+  await check('A3: an immediate popup dialog is owned by the opener session', () => {
+    assert.equal(popupDialog.type, 'alert')
+    assert.equal(popupDialog.message, 'popup-dialog')
+  })
+  await check('A3: the popup dialog is answerable and the popup becomes the current page', async () => {
+    const answer = await session.handleDialog({ accept: true })
+    assert.equal(answer.accepted, true)
+    await waitForValue(async () => {
+      const current = await session.getStateForSession('session-a')
+      return current.dialog === null && current.url.endsWith('/popup-alert') ? current : null
+    }, 8000)
+    const title = await waitForValue(async () => {
+      const value = await session.evaluate('document.title')
+      return value === 'popup-page' ? value : null
+    }, 8000)
+    assert.equal(title, 'popup-page')
+    assert.deepEqual(session.pendingDialogStateForTesting(), { pending: 0, primed: 0 })
+    const consoleOut = await session.readConsole()
+    assert.equal(consoleOut.entries.some((entry) => entry.text.includes('dialog waiting')), true)
+  })
+  // Keep one tab under the conversation before the cleanup case below.
+  const afterPopupTabs = await session.listTabsForSession('session-a')
+  for (const tab of afterPopupTabs.tabs) {
+    if (tab.targetId !== afterPopupTabs.current) await session.closeTabForSession('session-a', tab.targetId)
+  }
+
+  // v1.7.7 A3/OI-32: a popup that closes before the follow claims it must drop
+  // its early attachment and any pending dialog without leaking either.
+  await session.open(`${server.origin}/popup-open`)
+  await session.click({ selector: '#popup-self-button' })
+  await new Promise((resolve) => setTimeout(resolve, 800))
+  await check('A3: a popup closed before ownership leaves no pending dialog', async () => {
+    assert.deepEqual(session.pendingDialogStateForTesting(), { pending: 0, primed: 0 })
+    const state = await session.getStateForSession('session-a')
+    assert.equal(state.dialog, null)
+    assert.equal(state.url.endsWith('/popup-open'), true)
+    assert.equal(await session.evaluate('1 + 1'), 2)
+    const tabs = await session.listTabsForSession('session-a')
+    assert.equal(tabs.tabs.length, 1)
+  })
+  await session.open(`${server.origin}/a`)
 
   // B1/OI-33: default upload roots come from the Host working-directory service.
   // The fake Host drives the real tools entry point (apply -> BrowserSession).

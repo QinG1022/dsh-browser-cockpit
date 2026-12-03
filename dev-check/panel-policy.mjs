@@ -8,6 +8,12 @@
  * - when the web server origin is unknown the same-origin check derives the
  *   expected authority from the already-validated Host header, including
  *   uppercase hosts, default ports and bracketed IPv6 loopback.
+ *
+ * v1.7.7 additions (A4 / `?origin=` binding):
+ * - a loopback `?origin=` hint is registered only when it equals the request's
+ *   Origin header or, without that header, the Host-derived origin.
+ * - mismatched, malformed and non-loopback hints are ignored while the panel
+ *   request itself still succeeds.
  */
 import assert from 'node:assert/strict'
 import http from 'node:http'
@@ -152,6 +158,10 @@ await withServer(known, async ({ request, port }) => {
   await check('same-site GET is refused', async () => {
     expectStatus(await request(state, { headers: { 'sec-fetch-site': 'same-site' } }), 403, 'same-site GET')
   })
+  await check('A4: existing source-policy 403 wording is kept', async () => {
+    const body = expectStatus(await request(state, { headers: { 'sec-fetch-site': 'same-site' } }), 403, 'same-origin wording')
+    assert.equal(body.error, 'the browser panel only accepts same-origin requests')
+  })
   await check('x-forwarded-for is refused', async () => {
     expectStatus(await request(state, { headers: { 'x-forwarded-for': '203.0.113.1' } }), 403, 'x-forwarded-for')
   })
@@ -177,9 +187,51 @@ await withServer(known, async ({ request, port }) => {
   await check('rejected request must not register a self origin', async () => {
     assert.equal(known.selfOrigins.size, 0)
   })
-  await check('same-origin request registers its origin', async () => {
-    expectStatus(await request(rejectedQuery, { headers: { 'sec-fetch-site': 'same-origin' } }), 200, 'accepted ?origin=')
-    assert.equal(known.selfOrigins.has('http://localhost:5173'), true, 'accepted origin is registered')
+
+  // A4: the `?origin=` hint is bound to the request that carries it. A
+  // same-origin request alone is not enough to register an unrelated loopback
+  // server as the Harness UI.
+  await check('A4: loopback hint without a matching request origin is ignored', async () => {
+    expectStatus(await request(rejectedQuery, { headers: { 'sec-fetch-site': 'same-origin' } }), 200, 'unbound ?origin=')
+    assert.equal(known.selfOrigins.has('http://localhost:5173'), false, 'unbound hint is not registered')
+  })
+  await check('A4: hint equal to the request Origin header is registered', async () => {
+    const boundQuery = `${state}?origin=${encodeURIComponent(knownOrigin)}`
+    expectStatus(await request(boundQuery, { headers: { origin: knownOrigin } }), 200, 'Origin-bound ?origin=')
+    assert.equal(known.selfOrigins.has(knownOrigin), true, 'Origin-bound hint is registered')
+  })
+  await check('A4: hint differing from a present Origin header is ignored', async () => {
+    expectStatus(await request(rejectedQuery, { headers: { origin: knownOrigin } }), 200, 'mismatched ?origin=')
+    assert.equal(known.selfOrigins.has('http://localhost:5173'), false, 'mismatched hint is not registered')
+  })
+  await check('A4: hint equal to the Host-derived origin is registered', async () => {
+    const hostOrigin = `http://127.0.0.1:${port}`
+    expectStatus(await request(`${state}?origin=${encodeURIComponent(hostOrigin)}`), 200, 'Host-bound ?origin=')
+    assert.equal(known.selfOrigins.has(hostOrigin), true, 'Host-bound hint is registered')
+  })
+  await check('A4: https hint with the Host authority is registered for a TLS proxy', async () => {
+    const tlsOrigin = `https://127.0.0.1:${port}`
+    expectStatus(await request(`${state}?origin=${encodeURIComponent(tlsOrigin)}`), 200, 'TLS ?origin=')
+    assert.equal(known.selfOrigins.has(tlsOrigin), true, 'TLS-proxy hint is registered')
+  })
+  await check('A4: hint matching an uppercase Host is registered', async () => {
+    const hostOrigin = `http://localhost:${port}`
+    expectStatus(await request(`${state}?origin=${encodeURIComponent(hostOrigin)}`, { host: `LOCALHOST:${port}` }), 200, 'uppercase Host-bound ?origin=')
+    assert.equal(known.selfOrigins.has(hostOrigin), true, 'uppercase Host hint is registered')
+  })
+  await check('A4: hint with a different port from Host is ignored', async () => {
+    const otherOrigin = `http://127.0.0.1:${port + 1}`
+    expectStatus(await request(`${state}?origin=${encodeURIComponent(otherOrigin)}`), 200, 'wrong-port ?origin=')
+    assert.equal(known.selfOrigins.has(otherOrigin), false, 'wrong-port hint is not registered')
+  })
+  await check('A4: non-loopback hint is ignored', async () => {
+    const remoteOrigin = 'http://evil.example:5173'
+    expectStatus(await request(`${state}?origin=${encodeURIComponent(remoteOrigin)}`), 200, 'remote ?origin=')
+    assert.equal(known.selfOrigins.has(remoteOrigin), false, 'remote hint is not registered')
+  })
+  await check('A4: malformed hint is ignored', async () => {
+    expectStatus(await request(`${state}?origin=not-a-url`), 200, 'malformed ?origin=')
+    assert.equal(known.selfOrigins.has('not-a-url'), false, 'malformed hint is not registered')
   })
 
   // ------------------------------------------------------------- OI-24 bodies
@@ -228,7 +280,8 @@ await withServer(known, async ({ request, port }) => {
 // -------------------------------------------------------------- unknown origin
 // `getOrigin()` throws: the derived expected authority comes from the Host
 // header that the handler has already validated as loopback.
-await withServer(makeHarness({}), async ({ request, port }) => {
+const unknown = makeHarness({})
+await withServer(unknown, async ({ request, port }) => {
   const authority = `127.0.0.1:${port}`
   await check('unknown origin: no Origin header is accepted', async () => {
     expectStatus(await request(state), 200, 'unknown origin no Origin')
@@ -260,17 +313,45 @@ await withServer(makeHarness({}), async ({ request, port }) => {
   await check('unknown origin: non-loopback Host is refused', async () => {
     expectStatus(await request(state, { host: 'evil.example', headers: { origin: 'http://evil.example' } }), 403, 'non-loopback Host')
   })
+  await check('unknown origin: existing loopback 403 wording is kept', async () => {
+    const body = expectStatus(await request(state, { host: 'evil.example', headers: { origin: 'http://evil.example' } }), 403, 'loopback wording')
+    assert.equal(body.error, 'only loopback hosts may use the browser panel')
+  })
   await check('unknown origin: malformed loopback Host keeps the panel reachable', async () => {
     // A Host the handler cannot parse must not lock the panel; the loopback
     // check has already passed, so the fallback stays permissive.
     expectStatus(await request(state, { host: '127.0.0.1:notaport' }), 200, 'malformed Host reachable')
   })
   await check('unknown origin: rejected requests register no self origin', async () => {
-    const harnessOrigins = new Set()
-    assert.equal(harnessOrigins.size, 0)
+    assert.equal(unknown.selfOrigins.size, 0, 'refused requests registered a self origin')
   })
-  await check('unknown origin: accepted request registers its query origin', async () => {
-    expectStatus(await request(`${state}?origin=${encodeURIComponent('http://localhost:5173')}`, { headers: { origin: `http://${authority}` } }), 200, 'unknown origin ?origin=')
+
+  // A4: even in the unknown-origin fallback the hint is bound to the request.
+  await check('unknown origin: hint equal to the Host-derived origin is registered', async () => {
+    const hostOrigin = `http://${authority}`
+    expectStatus(await request(`${state}?origin=${encodeURIComponent(hostOrigin)}`), 200, 'unknown origin Host-bound ?origin=')
+    assert.equal(unknown.selfOrigins.has(hostOrigin), true, 'Host-bound hint is registered')
+  })
+  await check('unknown origin: hint equal to the request Origin header is registered', async () => {
+    const originHeader = `http://localhost:${port}`
+    expectStatus(await request(`${state}?origin=${encodeURIComponent(originHeader)}`, { host: `localhost:${port}`, headers: { origin: originHeader } }), 200, 'unknown origin Origin-bound ?origin=')
+    assert.equal(unknown.selfOrigins.has(originHeader), true, 'Origin-bound hint is registered')
+  })
+  await check('unknown origin: bracketed IPv6 hint equal to Host is registered', async () => {
+    const ipv6Origin = `http://[::1]:${port}`
+    expectStatus(await request(`${state}?origin=${encodeURIComponent(ipv6Origin)}`, { host: `[::1]:${port}` }), 200, 'unknown origin IPv6 Host-bound ?origin=')
+    assert.equal(unknown.selfOrigins.has(ipv6Origin), true, 'IPv6 hint is registered')
+  })
+  await check('unknown origin: hint differing from a present Origin header is ignored', async () => {
+    const before = unknown.selfOrigins.size
+    expectStatus(await request(`${state}?origin=${encodeURIComponent('http://localhost:5173')}`, { headers: { origin: `http://${authority}` } }), 200, 'unknown origin mismatch ?origin=')
+    assert.equal(unknown.selfOrigins.has('http://localhost:5173'), false, 'mismatched hint is not registered')
+    assert.equal(unknown.selfOrigins.size, before, 'self origin set is unchanged')
+  })
+  await check('unknown origin: hint differing from Host is ignored', async () => {
+    const otherOrigin = `http://127.0.0.1:${port + 1}`
+    expectStatus(await request(`${state}?origin=${encodeURIComponent(otherOrigin)}`), 200, 'unknown origin Host mismatch ?origin=')
+    assert.equal(unknown.selfOrigins.has(otherOrigin), false, 'Host-mismatched hint is not registered')
   })
 })
 
