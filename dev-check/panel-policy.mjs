@@ -145,7 +145,7 @@ function expectStatus(result, status, label) {
 // ---------------------------------------------------------------- known origin
 const knownOrigin = 'http://127.0.0.1:1'
 const known = makeHarness({ origin: knownOrigin })
-await withServer(known, async ({ request }) => {
+await withServer(known, async ({ request, port }) => {
   await check('same-origin GET', async () => {
     expectStatus(await request(state, { headers: { 'sec-fetch-site': 'same-origin' } }), 200, 'same-origin GET')
   })
@@ -208,6 +208,17 @@ await withServer(known, async ({ request }) => {
   })
   await check('panel still answers after a 413', async () => {
     expectStatus(await request(state), 200, 'state after 413')
+  })
+  // OI-34: `fetch` on Windows must observe the 413 instead of a reset. A thrown
+  // fetch error (ECONNRESET) fails this check; the assertion is not a fake.
+  await check('oversized fetch body answers 413 without a transport error', async () => {
+    const response = await fetch(`http://127.0.0.1:${port}${action}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: 'x'.repeat(MAX_BODY + 1024),
+    })
+    assert.equal(response.status, 413, 'fetch sees the 413 status')
+    assert.match(await response.text(), /too large/u)
   })
   await check('overview action invalid JSON answers 400', async () => {
     expectStatus(await request(overviewAction, { method: 'POST', body: '{nope' }), 400, 'overview invalid JSON')

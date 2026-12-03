@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { BrowserSession } from '../../lib/browser.js'
+import { apply as applyPlugin } from '../../index.js'
 import { check, cleanupTempDir, makeTempDir, startServer } from './helpers.mjs'
 
 async function waitForValue(probe, timeoutMs = 6000) {
@@ -17,6 +18,116 @@ async function waitForValue(probe, timeoutMs = 6000) {
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
   throw lastError ?? new Error(`timed out after ${timeoutMs}ms`)
+}
+
+/**
+ * Record every BrowserSession.dispose() promise so a fake-Host harness can wait
+ * for Chrome to shut down before the temp profile is removed.
+ */
+function trackBrowserSessionDisposals() {
+  const original = BrowserSession.prototype.dispose
+  const promises = []
+  BrowserSession.prototype.dispose = function (...args) {
+    const promise = original.apply(this, args)
+    promises.push(promise)
+    return promise
+  }
+  return {
+    promises,
+    restore() {
+      BrowserSession.prototype.dispose = original
+    },
+  }
+}
+
+/**
+ * The rejection message names the rejected target before the allowed roots;
+ * assertions about which directories are allowed must only look at the roots.
+ */
+function allowedRootsOf(message) {
+  const index = message.indexOf('(allowed roots:')
+  return index === -1 ? '' : message.slice(index)
+}
+
+/**
+ * Minimal fake Host context for the plugin's index.js entry point. The B1 tests
+ * exercise the real tool wrappers and upload-root resolver, so only the Host
+ * services the plugin reads are modeled: tools, effect, inject, `workingDirectory`
+ * and `sessions`.
+ */
+function makeFakeHostContext({ profileDir, downloadDir, workspaceDir, fallbackDir, live = true, uploadRoots, resolverThrows = false }) {
+  const tools = new Map()
+  const disposers = []
+  let resolverCalls = 0
+  let liveSession = live ? { id: 'host-fake-session', header: { origin: 'user' } } : undefined
+  let workingDirectory = {
+    defaultDirectory: fallbackDir,
+    get(session) {
+      resolverCalls += 1
+      if (resolverThrows) throw new Error('the resolver must not run when uploadRoots is explicit')
+      return session === liveSession ? workspaceDir : fallbackDir
+    },
+  }
+  let sessions = {
+    get(id) {
+      return id === 'host-fake-session' ? liveSession : undefined
+    },
+  }
+  const ctx = {
+    tools: { register(definition) { tools.set(definition.name, definition) } },
+    effect(callback) {
+      const dispose = callback()
+      if (typeof dispose === 'function') disposers.push(dispose)
+    },
+    inject() {},
+    get(name) {
+      if (name === 'workingDirectory') return workingDirectory
+      if (name === 'sessions') return sessions
+      return undefined
+    },
+  }
+  applyPlugin(ctx, {
+    headless: true,
+    profileDir,
+    downloadDir,
+    ...(uploadRoots === undefined ? {} : { uploadRoots }),
+  })
+  const tool = (name) => {
+    const definition = tools.get(name)
+    assert.ok(definition, `the fake Host registered ${name}`)
+    return definition
+  }
+  return {
+    resolverCalls() {
+      return resolverCalls
+    },
+    setSessions(next) {
+      sessions = next
+    },
+    setWorkingDirectory(next) {
+      workingDirectory = next
+    },
+    run(name, args, exec) {
+      return tool(name).execute(args, exec)
+    },
+    async reject(name, args, exec) {
+      try {
+        await tool(name).execute(args, exec)
+      } catch (error) {
+        return String(error?.message ?? error)
+      }
+      assert.fail(`${name} was expected to reject`)
+    },
+    async dispose() {
+      for (const dispose of disposers.splice(0)) {
+        try {
+          dispose()
+        } catch {
+          // Best effort: teardown must not mask the assertions above.
+        }
+      }
+    },
+  }
 }
 
 const root = await makeTempDir('dsh-bc-e2e-sessions-')
@@ -249,6 +360,147 @@ try {
     await session.open(`${server.origin}/a`)
     assert.equal(await session.evaluate('2 + 2'), 4)
   })
+
+  // A1/OI-30: a dropped debugging socket must not orphan the active record.
+  // Reconnect to the same page, then a manual dialog raised on that page must
+  // still be visible to the conversation and answerable.
+  await session.dropConnectionForTesting()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  await session.ensureStarted()
+  await check('reconnect keeps the conversation page', async () => {
+    assert.equal(await session.evaluate('document.querySelector("h1").textContent'), 'A')
+  })
+  await session.evaluate("void setTimeout(() => confirm('dialog-after-reconnect'), 50); 'armed'")
+  const reconnectedDialog = await waitForValue(async () => (await session.getStateForSession('session-a')).dialog)
+  await check('manual dialog survives a CDP reconnect', () => {
+    assert.equal(reconnectedDialog.type, 'confirm')
+    assert.equal(reconnectedDialog.message, 'dialog-after-reconnect')
+  })
+  await check('manual dialog is answerable after a CDP reconnect', async () => {
+    const result = await session.handleDialog({ accept: true })
+    assert.equal(result.accepted, true)
+    assert.equal(await session.evaluate('1 + 1'), 2)
+    assert.equal((await session.getStateForSession('session-a')).dialog, null)
+  })
+
+  // A2/OI-31: with no known main-frame id, a blocked child Document must only
+  // fail that iframe, not navigate the whole page to about:blank.
+  await session.forgetMainFrameForTesting()
+  await session.evaluate("document.body.insertAdjacentHTML('beforeend', '<iframe src=\"http://blocked.invalid/child\"></iframe>'); 'ok'")
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  await check('blocked child document does not replace the main page', async () => {
+    const state = await session.getStateForSession('session-a')
+    assert.equal(state.error, null, 'blocking a child must not record a page-level block')
+    assert.equal(state.url.endsWith('/a'), true, 'main page URL is unchanged')
+    assert.equal(await session.evaluate('1 + 1'), 2)
+  })
+
+  // A2/OI-31: the opposite case. A main-frame Document whose frame id is not
+  // cached yet must still be blocked as a whole page, so probe Page.getFrameTree
+  // instead of assuming an unknown frame belongs to a child.
+  await session.forgetMainFrameForTesting()
+  await session.evaluate("location.href = 'http://blocked.invalid/main'; 'navigating'")
+  await check('blocked main document still replaces the page when frame tree was missing', async () => {
+    const state = await waitForValue(async () => {
+      const current = await session.getStateForSession('session-a')
+      return current.error?.startsWith('navigation blocked:') ? current : null
+    })
+    assert.equal(state.url, 'about:blank', 'the page replaced itself with about:blank')
+    assert.match(state.error, /navigation blocked: http:\/\/blocked\.invalid\/main is not allowed by the navigation policy/u)
+    assert.equal(await session.evaluate('1 + 1'), 2)
+  })
+
+  // B1/OI-33: default upload roots come from the Host working-directory service.
+  // The fake Host drives the real tools entry point (apply -> BrowserSession).
+  const hostRoot = path.join(root, 'host')
+  const hostWorkspace = path.join(hostRoot, 'workspace')
+  const hostFallback = path.join(hostRoot, 'fallback')
+  const hostExplicit = path.join(hostRoot, 'explicit')
+  const hostDownloads = path.join(hostRoot, 'downloads')
+  await mkdir(hostWorkspace, { recursive: true })
+  await mkdir(hostFallback, { recursive: true })
+  await mkdir(hostExplicit, { recursive: true })
+  await mkdir(hostDownloads, { recursive: true })
+  await mkdir(path.join(hostRoot, 'profile-1'), { recursive: true })
+  await mkdir(path.join(hostRoot, 'profile-2'), { recursive: true })
+  await writeFile(path.join(hostWorkspace, 'inside.txt'), 'workspace')
+  await writeFile(path.join(hostFallback, 'inside.txt'), 'fallback')
+  await writeFile(path.join(hostExplicit, 'inside.txt'), 'explicit')
+  await writeFile(path.join(hostRoot, 'outside.txt'), 'outside')
+
+  const hostExec = { agent: { id: 'host-fake-session' } }
+  const tracked = trackBrowserSessionDisposals()
+  let host
+  let explicitHost
+  try {
+    host = makeFakeHostContext({
+      profileDir: path.join(hostRoot, 'profile-1'),
+      downloadDir: hostDownloads,
+      workspaceDir: hostWorkspace,
+      fallbackDir: hostFallback,
+    })
+    const opened = await host.run('browser_open', { url: `${server.origin}/upload`, waitUntil: 'load' }, hostExec)
+    assert.equal(typeof opened.text, 'string')
+
+    await check('host uploadRoots: the session working directory is allowed', async () => {
+      const result = await host.run('browser_upload_file', { target: 'input[type=file]', files: path.join(hostWorkspace, 'inside.txt') }, hostExec)
+      assert.match(result.text, /Uploaded 1 file\(s\)/u)
+      assert.equal(host.resolverCalls(), 1, 'the Host resolver ran once for the upload')
+    })
+
+    await check('host uploadRoots: a file outside the session root is refused with the roots listed', async () => {
+      const message = await host.reject('browser_upload_file', { target: 'input[type=file]', files: path.join(hostRoot, 'outside.txt') }, hostExec)
+      assert.match(message, /upload file must stay inside an allowed local directory/u)
+      const roots = allowedRootsOf(message)
+      assert.ok(roots.includes(hostWorkspace), 'the allowed roots list the Host working directory')
+      assert.ok(roots.includes(hostDownloads), 'the allowed roots list the download directory')
+    })
+
+    host.setSessions({ get: () => undefined })
+    await check('host uploadRoots: no live session falls back to the working directory default', async () => {
+      const result = await host.run('browser_upload_file', { target: 'input[type=file]', files: path.join(hostFallback, 'inside.txt') }, hostExec)
+      assert.match(result.text, /Uploaded 1 file\(s\)/u)
+      assert.equal(host.resolverCalls(), 2, 'the resolver runs once per upload')
+    })
+
+    host.setSessions({ get: () => ({ id: 'host-fake-session' }) })
+    host.setWorkingDirectory(undefined)
+    await check('host uploadRoots: a missing service degrades to legacy roots, not the workspace', async () => {
+      const message = await host.reject('browser_upload_file', { target: 'input[type=file]', files: path.join(hostWorkspace, 'inside.txt') }, hostExec)
+      const roots = allowedRootsOf(message)
+      assert.ok(roots.includes(path.resolve(process.cwd())), 'the legacy process directory is listed')
+      assert.ok(roots.includes(hostDownloads), 'the download directory is listed')
+      assert.ok(!roots.includes(hostWorkspace), 'the workspace is not allowed without the service')
+    })
+
+    host.setWorkingDirectory({ defaultDirectory: hostFallback, get() { throw new Error('working-directory lookup failed') } })
+    await check('host uploadRoots: a throwing service degrades to legacy roots', async () => {
+      const message = await host.reject('browser_upload_file', { target: 'input[type=file]', files: path.join(hostWorkspace, 'inside.txt') }, hostExec)
+      const roots = allowedRootsOf(message)
+      assert.ok(roots.includes(path.resolve(process.cwd())), 'the legacy process directory is listed')
+      assert.ok(!roots.includes(hostFallback), 'the default directory is not silently trusted')
+    })
+
+    explicitHost = makeFakeHostContext({
+      profileDir: path.join(hostRoot, 'profile-2'),
+      downloadDir: hostDownloads,
+      workspaceDir: hostWorkspace,
+      fallbackDir: hostFallback,
+      uploadRoots: [hostExplicit],
+      resolverThrows: true,
+    })
+    await check('host uploadRoots: explicit uploadRoots win and bypass the resolver', async () => {
+      const message = await explicitHost.reject('browser_upload_file', { target: 'input[type=file]', files: path.join(hostWorkspace, 'inside.txt') }, hostExec)
+      const roots = allowedRootsOf(message)
+      assert.ok(roots.includes(hostExplicit), 'the explicit root is the allowed root')
+      assert.equal(explicitHost.resolverCalls(), 0, 'explicit uploadRoots bypass the Host resolver')
+    })
+  } finally {
+    if (explicitHost !== undefined) await explicitHost.dispose()
+    if (host !== undefined) await host.dispose()
+    await Promise.all(tracked.promises.splice(0))
+    tracked.restore()
+  }
 } finally {
   await session.dispose()
   await server.close()
