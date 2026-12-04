@@ -187,12 +187,8 @@ window.__ModuleLoader__.load({
       'overview.seconds': '{count}s ago',
       'overview.minutes': '{count}m ago',
       'v16.summary': '{count} browsers · {running} running',
-      'v16.new': 'New browser',
-      'v16.back': 'All browsers',
+      'v16.back': 'Back to overview',
       'v16.preview': 'Preview',
-      'v16.live': 'Live view',
-      'v16.liveHint': 'Live view switches the page the agent controls',
-      'v16.openRight': 'Open in side panel',
       'v16.zoom': 'Zoom in',
       'v16.copyUrl': 'Copy address',
       'v16.copied': 'Address copied.',
@@ -200,23 +196,25 @@ window.__ModuleLoader__.load({
       'v16.closeSession': 'Close this conversation browser',
       'v16.confirmClose': 'Close this conversation browser? Its pages and login state will be closed.',
       'v16.confirmCloseShort': 'Confirm close',
-      'v16.emptyTitle': 'No browser open',
-      'v16.emptyBody': 'A browser appears here when the agent uses browser tools, or when you press +.',
-      'v16.emptyCta': 'Open current conversation browser',
+      'v16.emptyTitle': 'No browsers yet',
+      'v16.emptyBody': 'Ask the agent in the conversation to open a URL. Its browser will show up here.',
+      'v16.emptyCta': 'Go to the conversation',
       'v16.log': 'Activity',
-      'v16.logEmpty': 'No activity for this conversation yet.',
+      'v16.logEmpty': 'No agent or panel actions in this conversation yet.',
       'v16.errors': 'Errors',
       'v16.errorEmpty': 'No page errors.',
       'v16.previewFailed': 'Live preview could not load.',
       'v16.selfCard': 'Harness page',
       'v16.selfBody': 'This tab is the Harness UI. Switch back to a project tab to preview it.',
       'v16.readonly': 'Read-only preview',
-      'v16.railShow': 'Show activity',
-      'v16.railHide': 'Hide activity',
+      'v16.agentBusy': 'Agent is working',
+      'v16.current': 'Current browser',
+      'v16.open': 'Open',
+      'v16.done': 'Finished',
+      'v16.failed': 'Disconnected',
+      'v16.others': 'Other browsers ({count})',
       'v16.menu': 'More',
       'v16.noSession': 'No conversation is available for a new browser yet.',
-      'v16.newTitle': 'Open a browser for…',
-      'v16.newEmpty': 'No live conversation is available.',
       'v16.hasBrowser': 'Browser open',
       'v16.noConversations': 'No live conversation is available to open a browser.',
       'v16.networkGroup': 'Network × {count}',
@@ -343,12 +341,8 @@ window.__ModuleLoader__.load({
       'overview.seconds': '{count} 秒前',
       'overview.minutes': '{count} 分钟前',
       'v16.summary': '{count} 个浏览器 · {running} 个运行中',
-      'v16.new': '新建浏览器',
-      'v16.back': '全部会话',
+      'v16.back': '返回总览',
       'v16.preview': '预览',
-      'v16.live': '实时查看',
-      'v16.liveHint': '实时查看会切换智能体正在操作的页面',
-      'v16.openRight': '在右栏打开',
       'v16.zoom': '放大',
       'v16.copyUrl': '复制地址',
       'v16.copied': '地址已复制。',
@@ -357,22 +351,24 @@ window.__ModuleLoader__.load({
       'v16.confirmClose': '关闭这个会话的浏览器？该会话的页面和登录状态会一并关闭。',
       'v16.confirmCloseShort': '确认关闭',
       'v16.emptyTitle': '还没有浏览器',
-      'v16.emptyBody': '智能体使用浏览器工具，或点击 + 新建后，会在这里出现。',
-      'v16.emptyCta': '打开当前会话浏览器',
+      'v16.emptyBody': '在对话里让 Agent 打开一个网址后，它的浏览器会出现在这里。',
+      'v16.emptyCta': '去对话让 Agent 打开网址',
       'v16.log': '操作记录',
-      'v16.logEmpty': '这个会话还没有操作记录。',
+      'v16.logEmpty': '这个会话还没有 Agent 或面板操作。',
       'v16.errors': '错误',
       'v16.errorEmpty': '页面没有报错。',
       'v16.previewFailed': '实时预览加载失败。',
       'v16.selfCard': 'Harness 页面',
       'v16.selfBody': '当前标签页是 Harness 自身，切回项目标签页后可预览。',
       'v16.readonly': '只读预览',
-      'v16.railShow': '显示操作记录',
-      'v16.railHide': '收起操作记录',
+      'v16.agentBusy': 'Agent 正在操作',
+      'v16.current': '当前浏览器',
+      'v16.open': '已打开',
+      'v16.done': '已完成',
+      'v16.failed': '已断开',
+      'v16.others': '其他浏览器（{count}）',
       'v16.menu': '更多',
       'v16.noSession': '现在没有可用于新建浏览器的会话。',
-      'v16.newTitle': '为哪个会话打开浏览器？',
-      'v16.newEmpty': '没有可用的对话。',
       'v16.hasBrowser': '已打开',
       'v16.noConversations': '当前没有可以打开浏览器的对话。',
       'v16.networkGroup': '网络 × {count}',
@@ -584,18 +580,24 @@ window.__ModuleLoader__.load({
 
     const TAB_CSS = `
 .dsh-bc-tab{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);}
-.dsh-bc-tab-stage{position:relative;flex:0 0 auto;height:36%;min-height:110px;display:flex;align-items:center;justify-content:center;background:var(--dsw-alias-bg-layer-2);border-bottom:1px solid var(--dsw-alias-border-l1);overflow:hidden;}
-.dsh-bc-tab-frame{max-width:100%;max-height:100%;object-fit:contain;display:block;}
+.dsh-bc-tab-stage{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:0;background:var(--dsw-alias-bg-layer-2);border-bottom:1px solid var(--dsw-alias-border-l1);overflow:auto;}
+.dsh-bc-tab-stage.has-frame{width:100%;aspect-ratio:16 / 10;max-height:72%;overflow:hidden;}
+.dsh-bc-tab-frame{width:100%;height:100%;object-fit:contain;display:block;}
 .dsh-bc-tab-empty{padding:18px 20px;text-align:center;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary);display:flex;flex-direction:column;gap:10px;align-items:center;}
-.dsh-bc-tab-badge{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-secondary);z-index:2;}
-.dsh-bc-tab-badge .dsh-bc-dot{width:6px;height:6px;}
-.dsh-bc-tab-readonly{position:absolute;right:8px;bottom:8px;padding:2px 6px;border-radius:4px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l1);font-size:10px;color:var(--dsw-alias-label-secondary);z-index:2;}
-.dsh-bc-tab-live{flex:0 0 auto;padding:8px 12px 7px;font-size:11.5px;color:var(--dsw-alias-label-secondary);border-bottom:1px solid var(--dsw-alias-border-l1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dsh-bc-tab-stagebar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 10px;padding:6px 10px;background:var(--dsw-alias-bg-layer-2);font-size:10.5px;color:var(--dsw-alias-label-secondary);}
+.dsh-bc-tab-badge{display:inline-flex;align-items:center;gap:5px;}
+.dsh-bc-tab-badge .dsh-bc-dot{width:6px;height:6px;flex:0 0 auto;}
+.dsh-bc-tab-live{flex:0 0 auto;display:flex;align-items:baseline;gap:8px;padding:8px 12px 7px;font-size:11.5px;border-bottom:1px solid var(--dsw-alias-border-l1);}
+.dsh-bc-tab-live strong{flex:0 0 auto;font-weight:600;}
+.dsh-bc-tab-live span{color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .dsh-bc-tab-list{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 8px;}
-.dsh-bc-tab-row{display:flex;align-items:center;gap:6px;padding:5px 3px;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:11.5px;min-width:0;}
-.dsh-bc-tab-row:last-child{border-bottom:0;}
-.dsh-bc-tab-thumb{width:40px;height:24px;object-fit:cover;object-position:top left;border-radius:4px;border:1px solid var(--dsw-alias-border-l1);cursor:zoom-in;flex:0 0 auto;background:var(--dsw-alias-bg-layer-2);}
-.dsh-bc-tab-preview{display:block;width:calc(100% - 6px);max-height:240px;object-fit:contain;margin:2px 3px 6px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);cursor:zoom-out;}
+.dsh-bc-tab-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;padding:6px 4px;border:0;border-bottom:1px solid var(--dsw-alias-border-l1);background:transparent;color:inherit;font:inherit;font-size:11.5px;text-align:left;cursor:pointer;}
+.dsh-bc-tab-row:hover,.dsh-bc-tab-row[aria-expanded=true]{background:var(--dsw-alias-bg-layer-2);}
+.dsh-bc-tab-row:focus-visible{outline:2px solid currentColor;outline-offset:-2px;}
+.dsh-bc-tab-thumb{width:40px;height:24px;object-fit:cover;object-position:top left;border-radius:4px;border:1px solid var(--dsw-alias-border-l1);flex:0 0 auto;background:var(--dsw-alias-bg-layer-2);}
+.dsh-bc-tab-detail{padding:6px 8px 8px;background:var(--dsw-alias-bg-layer-2);font-size:11px;overflow-wrap:anywhere;}
+.dsh-bc-tab-detail p{margin:0 0 4px;color:var(--dsw-alias-label-secondary);}
+.dsh-bc-tab-preview{display:block;width:100%;max-height:240px;object-fit:contain;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);}
 .dsh-bc-tab-row-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .dsh-bc-tab-empty-list{padding:12px 4px;font-size:11.5px;line-height:1.6;color:var(--dsw-alias-label-secondary);}
 .dsh-bc-tab-foot{flex:0 0 auto;padding:6px 12px;font-size:10.5px;color:var(--dsw-alias-label-secondary);border-top:1px solid var(--dsw-alias-border-l1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -613,90 +615,89 @@ window.__ModuleLoader__.load({
 `
 
     const V16_CSS = `
-.dsh-bc-page.dsh-bc-v16{padding:0;gap:0;background:var(--dsw-alias-bg-base);}
 .dsh-bc16{height:100%;min-height:0;display:flex;flex-direction:column;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);overflow:hidden;}
-.dsh-bc16-toolbar{height:48px;flex:0 0 48px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);min-width:0;}
-.dsh-bc16-toolbar-main{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;}
+.dsh-bc16-toolbar{flex:0 0 auto;min-height:40px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);min-width:0;}
+.dsh-bc16-toolbar-main{display:flex;align-items:center;gap:7px;min-width:0;flex:1 1 auto;}
 .dsh-bc16-toolbar-side{display:flex;align-items:center;gap:6px;flex:0 0 auto;position:relative;}
-.dsh-bc16-new{position:relative;display:inline-flex;align-items:center;}
-.dsh-bc16-newmenu{position:absolute;top:34px;right:0;z-index:24;width:min(280px,72vw);max-height:320px;overflow:auto;padding:5px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 12px 30px rgba(0,0,0,.34);display:flex;flex-direction:column;gap:1px;}
-.dsh-bc16-new-head{padding:6px 8px 7px;font-size:11px;font-weight:600;color:var(--dsw-alias-label-secondary);}
-.dsh-bc16-new-empty{padding:10px 8px;font-size:11.5px;color:var(--dsw-alias-label-secondary);}
-.dsh-bc16-new-item{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11.5px;text-align:left;cursor:pointer;}
-.dsh-bc16-new-item:hover,.dsh-bc16-new-item:focus-visible{background:var(--dsw-alias-bg-layer-2);outline:none;}
-.dsh-bc16-new-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.dsh-bc16-new-tag{flex:0 0 auto;padding:2px 5px;border-radius:4px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:10px;}
-.dsh-bc16-icon{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;font-family:inherit;font-size:15px;line-height:1;padding:0;flex:0 0 auto;}
+.dsh-bc16-icon{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;font-family:inherit;font-size:16px;line-height:1;padding:0;flex:0 0 auto;}
 .dsh-bc16-icon:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);}
-.dsh-bc16-icon:focus-visible,.dsh-bc16-btn:focus-visible,.dsh-bc16-tile:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;}
-.dsh-bc16-icon:disabled{opacity:.45;cursor:default;}
-.dsh-bc16-stat{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.dsh-bc16-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:340px;}
-.dsh-bc16-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.dsh-bc16-btn{height:28px;padding:0 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap;}
+.dsh-bc16-icon:focus-visible,.dsh-bc16-btn:focus-visible,.dsh-bc16-card:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;}
+.dsh-bc16-stat{display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dsh-bc16-title{font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto;}
+.dsh-bc16-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:var(--dsw-alias-label-secondary);}
+.dsh-bc16-btn{height:26px;padding:0 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11px;cursor:pointer;white-space:nowrap;}
 .dsh-bc16-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l2);}
 .dsh-bc16-btn:disabled{opacity:.45;cursor:default;}
 .dsh-bc16-btn.is-live{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);}
-.dsh-bc16-body{flex:1 1 auto;min-height:0;display:flex;gap:14px;padding:16px 18px;overflow:hidden;}
-.dsh-bc16-grid-wrap{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;padding:2px 2px 10px;}
-.dsh-bc16-grid{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:14px;min-height:0;}
-.dsh-bc16-tile{position:relative;flex:0 0 auto;aspect-ratio:1.61;min-width:170px;max-width:640px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;overflow:visible;background:var(--dsw-alias-bg-layer-1);cursor:pointer;isolation:isolate;padding:0;font-family:inherit;color:inherit;text-align:left;transition:border-color .15s ease,transform .15s ease;}
-.dsh-bc16-tile:hover{border-color:var(--dsw-alias-border-l2);transform:translateY(-1px);}
-.dsh-bc16-tile.is-active{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 1px var(--dsw-alias-brand-primary) inset;}
-.dsh-bc16-tile.is-menu{z-index:12;}
-.dsh-bc16-tile-media{position:absolute;inset:0;overflow:hidden;border-radius:11px;background:var(--dsw-alias-bg-layer-2);}
-.dsh-bc16-tile-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top left;background:var(--dsw-alias-bg-layer-2);display:block;}
-.dsh-bc16-tile-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,14,22,.42) 0%,rgba(10,14,22,.02) 32%,rgba(10,14,22,.02) 48%,rgba(10,14,22,.88) 100%);pointer-events:none;}
-.dsh-bc16-tile-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:10px 11px;z-index:2;min-width:0;}
-.dsh-bc16-tile-top .dsh-bc16-icon{color:#f3f5f9;background:rgba(10,14,22,.28);border-color:rgba(255,255,255,.14);width:24px;height:24px;font-size:14px;}
-.dsh-bc16-tile-badge{font-size:10px;line-height:1;padding:4px 6px;border-radius:5px;background:rgba(10,14,22,.55);backdrop-filter:blur(6px);color:#f3f5f9;white-space:nowrap;flex:0 0 auto;}
-.dsh-bc16-tile-badge.is-active{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);}
-.dsh-bc16-tile-error{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:5px;background:rgba(120,28,34,.55);color:#ffd7d9;font-size:10px;flex:0 0 auto;border:0;font-family:inherit;cursor:pointer;}
-.dsh-bc16-tile-bottom{position:absolute;left:0;right:0;bottom:0;padding:11px 12px 12px;z-index:2;color:#f7f8fb;min-width:0;}
-.dsh-bc16-tile-title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.5);}
-.dsh-bc16-tile-url{font-size:10.5px;line-height:1.4;opacity:.78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;}
-.dsh-bc16-tile-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-secondary);font-size:11.5px;background:var(--dsw-alias-bg-layer-2);}
-.dsh-bc16-menu{position:absolute;top:30px;right:8px;z-index:8;min-width:150px;padding:5px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:1px;}
-.dsh-bc16-menu button{display:block;width:100%;padding:7px 9px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11.5px;text-align:left;cursor:pointer;white-space:nowrap;}
-.dsh-bc16-menu button:hover{background:var(--dsw-alias-bg-layer-2);}
-.dsh-bc16-menu button.is-danger{color:var(--dsw-alias-state-error-primary);}
-.dsh-bc16-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--dsw-alias-label-secondary);padding:28px;}
-.dsh-bc16-empty-title{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary);}
-.dsh-bc16-empty-body{font-size:12px;line-height:1.65;max-width:360px;}
-.dsh-bc16-empty .dsh-bc16-btn{margin-top:4px;}
-.dsh-bc16-stage{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;}
-.dsh-bc16-canvas{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-2);overflow:hidden;}
-.dsh-bc16-canvas img{max-width:100%;max-height:100%;display:block;object-fit:contain;background:var(--dsw-alias-bg-layer-1);}
-.dsh-bc16-canvas-center{padding:24px;text-align:center;font-size:12.5px;line-height:1.6;color:var(--dsw-alias-label-secondary);max-width:420px;}
-.dsh-bc16-live-chip{position:absolute;top:10px;left:10px;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-primary);z-index:2;}
-.dsh-bc16-foot{flex:0 0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary);min-width:0;}
-.dsh-bc16-foot code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px;}
-.dsh-bc16-rail{flex:0 0 300px;min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--dsw-alias-border-l1);padding-left:14px;overflow:hidden;}
-.dsh-bc16-rail-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0 8px;font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-secondary);}
-.dsh-bc16-rail-list{flex:1 1 auto;min-height:0;overflow:auto;padding-right:2px;}
-.dsh-bc16-log{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--dsw-alias-border-l1);min-width:0;}
-.dsh-bc16-log-thumb{width:84px;height:53px;flex:0 0 auto;border-radius:5px;overflow:hidden;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);}
+.dsh-bc16-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:10px 12px 12px;overflow:hidden;}
+.dsh-bc16-overview{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:2px;}
+.dsh-bc16-hero-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;min-height:0;}
+.dsh-bc16-card{position:relative;display:flex;flex-direction:column;min-width:0;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;overflow:hidden;background:var(--dsw-alias-bg-layer-1);cursor:pointer;isolation:isolate;transition:border-color .15s ease;}
+.dsh-bc16-card:hover{border-color:var(--dsw-alias-border-l2);}
+.dsh-bc16-card.is-active{border-color:var(--dsw-alias-brand-primary);}
+.dsh-bc16-card.is-busy{border-color:var(--dsw-alias-brand-primary);}
+.dsh-bc16-card.is-lead{flex:1 1 420px;max-width:100%;}
+.dsh-bc16-card.is-side{flex:0 0 auto;width:100%;}
+.dsh-bc16-card-media{position:relative;background:var(--dsw-alias-bg-layer-2);overflow:hidden;}
+.dsh-bc16-card.is-lead .dsh-bc16-card-media{aspect-ratio:16 / 10;}
+.dsh-bc16-card.is-side .dsh-bc16-card-media{aspect-ratio:16 / 9;}
+.dsh-bc16-card-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--dsw-alias-bg-layer-2);display:block;}
+.dsh-bc16-card-empty{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:10px;text-align:center;font-size:11px;color:var(--dsw-alias-label-secondary);}
+.dsh-bc16-card-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,14,22,.42) 0%,rgba(10,14,22,.02) 30%,rgba(10,14,22,.02) 55%,rgba(10,14,22,.86) 100%);}
+.dsh-bc16-card-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;z-index:2;min-width:0;}
+.dsh-bc16-card-status{display:inline-flex;align-items:center;gap:5px;font-size:10px;line-height:1;padding:4px 7px;border-radius:5px;background:rgba(10,14,22,.6);backdrop-filter:blur(6px);color:#f3f5f9;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.dsh-bc16-card-status.is-active{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);}
+.dsh-bc16-card-status.is-agent{background:linear-gradient(90deg,var(--dsw-alias-brand-primary),#7b61ff);color:#fff;}
+.dsh-bc16-card-errors{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;background:rgba(120,28,34,.72);color:#ffd7d9;font-size:10px;flex:0 0 auto;}
+.dsh-bc16-card-bottom{position:absolute;left:0;right:0;bottom:0;padding:9px 11px 11px;z-index:2;color:#f7f8fb;min-width:0;}
+.dsh-bc16-card-title{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.5);}
+.dsh-bc16-card-url{font-size:10px;line-height:1.4;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;}
+.dsh-bc16-others{flex:0 0 28%;width:auto;min-width:220px;display:flex;flex-direction:column;gap:6px;min-height:0;max-height:100%;}
+.dsh-bc16-others-head{flex:0 0 auto;font-size:10.5px;font-weight:600;color:var(--dsw-alias-label-secondary);padding:0 1px;}
+.dsh-bc16-others-list{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:1px 2px 2px 1px;}
+.dsh-bc16-detail{flex:1 1 auto;min-height:0;display:flex;flex-direction:row;align-items:flex-start;gap:8px;overflow:hidden;}
+.dsh-bc16-detail-stage{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;}
+.dsh-bc16-viewport{flex:0 0 auto;box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2);}
+.dsh-bc16-canvas{position:relative;flex:0 0 auto;max-width:100%;overflow:hidden;background:var(--dsw-alias-bg-layer-2);}
+.dsh-bc16-canvas img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--dsw-alias-bg-layer-2);display:block;}
+.dsh-bc16-canvas-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;text-align:center;font-size:11.5px;line-height:1.6;color:var(--dsw-alias-label-secondary);}
+.dsh-bc16-live-chip{position:absolute;top:9px;left:9px;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:5px;background:rgba(10,14,22,.62);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);font-size:10px;color:#f3f5f9;z-index:2;}
+.dsh-bc16-foot{flex:0 0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:7px 10px;font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;min-width:0;background:var(--dsw-alias-bg-layer-1);}
+.dsh-bc16-foot code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46%;}
+.dsh-bc16-logs{min-height:0;display:flex;flex-direction:column;gap:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);overflow:hidden;}
+.dsh-bc16-detail.has-logs .dsh-bc16-logs{flex:0 0 34%;min-width:240px;align-self:stretch;}
+.dsh-bc16-logs-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px 6px;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:11px;font-weight:600;color:var(--dsw-alias-label-secondary);}
+.dsh-bc16-logs-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px 8px 4px;}
+.dsh-bc16-log-unit{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.dsh-bc16-log-age{padding:6px 0 2px;font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary);}
+.dsh-bc16-log{display:flex;gap:8px;padding:5px 2px;border-bottom:1px solid var(--dsw-alias-border-l1);min-width:0;}
+.dsh-bc16-log:last-child{border-bottom:0;}
+.dsh-bc16-log-thumb{width:56px;height:35px;flex:0 0 auto;border-radius:4px;overflow:hidden;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);}
 .dsh-bc16-log-thumb img{width:100%;height:100%;display:block;object-fit:cover;object-position:top left;}
-.dsh-bc16-log-body{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:11px;line-height:1.4;}
-.dsh-bc16-log-time{font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary);font-size:10px;}
+.dsh-bc16-log-body{min-width:0;display:flex;flex-direction:column;gap:1px;font-size:11px;line-height:1.35;}
+.dsh-bc16-log-time{font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary);font-size:9.5px;}
 .dsh-bc16-log-label{color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .dsh-bc16-log-sub{color:var(--dsw-alias-label-secondary);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.dsh-bc16-log-icon{width:28px;height:28px;flex:0 0 auto;margin-top:3px;display:flex;align-items:center;justify-content:center;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1;}
-.dsh-bc16-log-age{padding:9px 0 4px;font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary);}
-.dsh-bc16-log-error{color:var(--dsw-alias-state-error-primary);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;line-height:1.45;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-.dsh-bc16-errors{position:absolute;top:34px;right:0;z-index:20;width:min(380px,calc(100vw - 48px));max-height:340px;overflow:auto;padding:10px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 12px 32px rgba(0,0,0,.35);}
-.dsh-bc16-error-line{padding:6px 0;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:11px;line-height:1.5;color:var(--dsw-alias-state-error-primary);word-break:break-word;}
+.dsh-bc16-log-icon{width:22px;height:22px;flex:0 0 auto;margin-top:1px;display:flex;align-items:center;justify-content:center;border:1px solid var(--dsw-alias-border-l1);border-radius:5px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1;}
+.dsh-bc16-log-error{color:var(--dsw-alias-state-error-primary);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:9.5px;line-height:1.4;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.dsh-bc16-empty{flex:1 1 auto;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--dsw-alias-label-secondary);padding:24px;border:1px dashed var(--dsw-alias-border-l1);border-radius:10px;}
+.dsh-bc16-empty-title{font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary);}
+.dsh-bc16-empty-body{font-size:11.5px;line-height:1.65;max-width:330px;}
+.dsh-bc16-empty .dsh-bc16-btn{margin-top:4px;}
+.dsh-bc16-menu{position:absolute;top:30px;right:0;z-index:9;min-width:150px;padding:5px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:1px;}
+.dsh-bc16-menu button{display:block;width:100%;padding:7px 9px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11px;text-align:left;cursor:pointer;white-space:nowrap;}
+.dsh-bc16-menu button:hover{background:var(--dsw-alias-bg-layer-2);}
+.dsh-bc16-menu button.is-danger{color:var(--dsw-alias-state-error-primary);}
+.dsh-bc16-errors{position:absolute;top:30px;right:0;z-index:9;width:min(340px,calc(100vw - 40px));max-height:300px;overflow:auto;padding:8px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 10px 28px rgba(0,0,0,.32);}
+.dsh-bc16-error-line{padding:5px 0;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:11px;line-height:1.5;color:var(--dsw-alias-state-error-primary);word-break:break-word;white-space:pre-wrap;}
 .dsh-bc16-error-line:last-child{border-bottom:0;}
 .dsh-bc16-error-session{font-size:10px;color:var(--dsw-alias-label-secondary);margin-bottom:2px;}
-.dsh-bc16-error-empty{font-size:11.5px;color:var(--dsw-alias-label-secondary);padding:4px 0;}
-.dsh-bc16-notice{flex:0 0 auto;margin:8px 18px 0;padding:7px 10px;border-radius:8px;border:1px solid var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);font-size:11.5px;display:flex;align-items:center;gap:8px;}
+.dsh-bc16-error-empty{font-size:11px;color:var(--dsw-alias-label-secondary);padding:4px 2px;}
+.dsh-bc16-notice{flex:0 0 auto;margin:6px 12px 0;padding:6px 10px;border-radius:7px;border:1px solid var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);font-size:11px;display:flex;align-items:center;gap:8px;}
 .dsh-bc16-notice button{margin-left:auto;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:2px 4px;}
-.dsh-bc16-notice.is-ok{border-color:var(--dsw-alias-state-success-primary, #3fb950);color:var(--dsw-alias-state-success-primary, #3fb950);}
-@media (max-width:1100px){.dsh-bc16-rail{display:none;}.dsh-bc16-body{padding:12px;}}
-@media (max-width:720px){.dsh-bc16-toolbar{padding:0 10px;gap:4px;}.dsh-bc16-title{max-width:180px;}.dsh-bc16-body{padding:8px;gap:8px;}.dsh-bc16-grid{gap:10px;}.dsh-bc16-tile{min-width:140px;}.dsh-bc16-foot{padding-bottom:2px;}}
-@media (prefers-reduced-motion:reduce){.dsh-bc16-tile{transition:none;}.dsh-bc16-tile:hover{transform:none;}}
-`
-
+.dsh-bc16-notice.is-ok{border-color:var(--dsw-alias-state-success-primary,#3fb950);color:var(--dsw-alias-state-success-primary,#3fb950);}
+@media (max-width:720px){.dsh-bc16-toolbar{padding:5px 8px;gap:4px;}.dsh-bc16-title{max-width:150px;}.dsh-bc16-body{padding:8px;}.dsh-bc16-others{flex:1 1 100%;width:100%;min-width:0;max-height:240px;}.dsh-bc16-detail.has-logs .dsh-bc16-logs{flex-basis:42%;min-width:200px;}}
+@media (prefers-reduced-motion:reduce){.dsh-bc16-card{transition:none;}}`
     /** Sidebar navigation glyph. */
     function BrowserPanelIcon(props) {
       const size = typeof props.size === 'number' ? props.size : 20
@@ -1190,19 +1191,32 @@ window.__ModuleLoader__.load({
             ? activityLabel(t, newest)
             : t('tab.waiting')
       const url = feed.active && typeof feed.state?.url === 'string' && feed.state.url !== 'about:blank' ? feed.state.url : ''
-      const viewport = feed.state === null ? '' : `${feed.state.width}×${feed.state.height}`
+      const { width, height } = feed.state ?? {}
+      const hasViewport = Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0
+      const frameUrl = feed.active && !feed.selfPage ? feed.frameUrl : null
+      const footer = url === '' ? t('panel') : shorten(url, 46)
 
       return h('div', { className: 'dsh-bc-tab' },
         h('style', null, TAB_CSS),
-        h('div', { className: 'dsh-bc-tab-stage' },
+        h('div', { className: 'dsh-bc-tab-stagebar' },
+          h('div', { className: 'dsh-bc-tab-badge', role: 'status', 'aria-live': 'polite' },
+            h('span', { className: `dsh-bc-dot ${statusClass}`.trim() }),
+            h('span', null, badgeText),
+          ),
+          frameUrl === null ? null : h('span', null, t('stage.readonly')),
+        ),
+        h('div', {
+          className: frameUrl === null ? 'dsh-bc-tab-stage' : 'dsh-bc-tab-stage has-frame',
+          style: frameUrl !== null && hasViewport ? { aspectRatio: `${width} / ${height}` } : undefined,
+        },
           feed.active
             ? feed.selfPage
               ? h('div', { className: 'dsh-bc-tab-empty' },
                   h('span', null, t('tab.self.body')),
                   h('button', { className: 'dsh-bc-btn', type: 'button', onClick: () => props.onOpenPanel?.() }, t('tab.openPanel')),
                 )
-              : feed.frameUrl !== null
-                ? h('img', { className: 'dsh-bc-tab-frame', src: feed.frameUrl, alt: typeof feed.state?.title === 'string' ? feed.state.title : t('panel') })
+              : frameUrl !== null
+                ? h('img', { className: 'dsh-bc-tab-frame', src: frameUrl, alt: typeof feed.state?.title === 'string' ? feed.state.title : t('panel') })
                 : h('div', { className: 'dsh-bc-tab-empty' },
                     h('span', null, t('tab.empty')),
                     h('button', { className: 'dsh-bc-btn', type: 'button', onClick: () => props.onOpenPanel?.() }, t('tab.openPanel')),
@@ -1211,13 +1225,11 @@ window.__ModuleLoader__.load({
                 h('span', null, t(hasOtherActive ? 'tab.inactive.body' : 'tab.none.body')),
                 h('button', { className: 'dsh-bc-btn', type: 'button', onClick: () => props.onOpenPanel?.() }, t('tab.openPanel')),
               ),
-          h('div', { className: 'dsh-bc-tab-badge', role: 'status', 'aria-live': 'polite' },
-            h('span', { className: `dsh-bc-dot ${statusClass}`.trim() }),
-            h('span', null, badgeText),
-          ),
-          feed.active && feed.frameUrl !== null ? h('div', { className: 'dsh-bc-tab-readonly' }, t('stage.readonly')) : null,
         ),
-        h('div', { className: 'dsh-bc-tab-live', title: liveLabel }, liveLabel),
+        h('div', { className: 'dsh-bc-tab-live' },
+          h('strong', null, t('activity.title')),
+          h('span', { title: liveLabel }, liveLabel),
+        ),
         h('div', { className: 'dsh-bc-tab-list' },
           relevant.length === 0
             ? h('div', { className: 'dsh-bc-tab-empty-list' }, t('activity.empty'))
@@ -1225,7 +1237,7 @@ window.__ModuleLoader__.load({
                 const label = activityLabel(t, entry)
                 const isExpanded = expanded === entry.id
                 return h(React.Fragment, { key: entry.id },
-                  h('div', { className: 'dsh-bc-tab-row' },
+                  h('button', { className: 'dsh-bc-tab-row', type: 'button', 'aria-expanded': isExpanded, onClick: () => setExpanded(isExpanded ? null : entry.id) },
                     h('span', { className: 'dsh-bc-act-time' }, formatClock(entry.at)),
                     h('span', { className: `dsh-bc-act-dot${entry.status === 'error' ? ' is-error' : ''}` }),
                     entry.hasThumb === true
@@ -1234,24 +1246,24 @@ window.__ModuleLoader__.load({
                           src: `${BASE}thumb/${entry.id}`,
                           alt: '',
                           loading: 'lazy',
-                          onClick: () => setExpanded(isExpanded ? null : entry.id),
                         })
                       : null,
                     h('span', { className: 'dsh-bc-tab-row-label', title: label }, label),
                     h('span', { className: 'dsh-bc-act-dur' }, formatDuration(entry.durationMs)),
                   ),
                   isExpanded
-                    ? h('img', {
-                        className: 'dsh-bc-tab-preview',
-                        src: `${BASE}thumb/${entry.id}`,
-                        alt: label,
-                        onClick: () => setExpanded(null),
-                      })
+                    ? h('div', { className: 'dsh-bc-tab-detail' },
+                        h('p', null, label),
+                        entry.status === 'error' && typeof entry.error === 'string' ? h('p', null, entry.error) : null,
+                        entry.hasThumb === true
+                          ? h('img', { className: 'dsh-bc-tab-preview', src: `${BASE}thumb/${entry.id}`, alt: label })
+                          : null,
+                      )
                     : null,
                 )
               }),
         ),
-        h('div', { className: 'dsh-bc-tab-foot', title: url }, url === '' ? t('panel') : t('tab.foot', { url: shorten(url, 46), width: viewport.split('×')[0], height: viewport.split('×')[1] })),
+        h('div', { className: 'dsh-bc-tab-foot', title: url }, url !== '' && hasViewport ? t('tab.foot', { url: footer, width, height }) : footer),
       )
     }
 
@@ -1379,45 +1391,30 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** v1.6 two-state cockpit: a browser grid, or one focused read-only preview. */
+    /** Agent-first cockpit: every open browser at a glance, plus one read-only detail. */
     function BrowserPanelV16(props) {
       const t = makeTranslator(props)
       const feed = useSharedFeed()
       const overviewFeed = useOverviewFeed()
       const { activity, current: currentAction, offline } = feed
       const [now, setNow] = useState(Date.now())
-      const [view, setView] = useState(() => readPanelPreference('dsh.browser-cockpit.view', 'grid'))
       const [selectedId, setSelectedId] = useState(null)
-      const [mode, setMode] = useState('preview')
-      const [railPref, setRailPref] = useState(() => readPanelPreference('dsh.browser-cockpit.rail', 'open') !== 'closed')
-      const [menuId, setMenuId] = useState(null)
+      const [showLogs, setShowLogs] = useState(false)
+      const [menuOpen, setMenuOpen] = useState(false)
       const [closeArmedId, setCloseArmedId] = useState(null)
       const [errorOpen, setErrorOpen] = useState(false)
-      const [overviewBusy, setOverviewBusy] = useState(null)
       const [notice, setNotice] = useState(null)
       const [noticeTone, setNoticeTone] = useState('error')
-      const [panelWidth, setPanelWidth] = useState(0)
-      const [conversations, setConversations] = useState([])
-      const [conversationsLoaded, setConversationsLoaded] = useState(false)
-      const [newOpen, setNewOpen] = useState(false)
-      const pageRef = useRef(null)
-      const newRef = useRef(null)
-
-      const loadConversations = async () => {
-        try {
-          const response = await fetch(`${BASE}sessions`, { cache: 'no-store' })
-          if (!response.ok) throw new Error(`sessions ${response.status}`)
-          const payload = await response.json()
-          const rows = Array.isArray(payload?.sessions) ? payload.sessions : []
-          setConversations(rows)
-          setConversationsLoaded(true)
-          return rows
-        } catch {
-          setConversations([])
-          setConversationsLoaded(true)
-          return []
-        }
-      }
+      const [heroHeight, setHeroHeight] = useState(0)
+      const overviewRef = useRef(null)
+      const heroRef = useRef(null)
+      const othersRef = useRef(null)
+      const detailRef = useRef(null)
+      const footRef = useRef(null)
+      const logsRef = useRef(null)
+      const scrollTopRef = useRef(0)
+      const othersScrollRef = useRef(0)
+      const [viewportBox, setViewportBox] = useState(null)
 
       useEffect(() => {
         const id = setInterval(() => setNow(Date.now()), 1000)
@@ -1425,88 +1422,114 @@ window.__ModuleLoader__.load({
       }, [])
 
       useEffect(() => {
-        const node = pageRef.current
-        if (node === null) return undefined
-        const measure = () => setPanelWidth(node.getBoundingClientRect().width)
+        try {
+          if (typeof props.onActivate === 'function') props.onActivate()
+        } catch {
+          // The layout service is optional outside the Web GUI.
+        }
+      }, [])
+
+      useEffect(() => {
+        if (!menuOpen && !errorOpen) return undefined
+        const onKey = (event) => {
+          if (event.key !== 'Escape') return
+          setMenuOpen(false)
+          setErrorOpen(false)
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [menuOpen, errorOpen])
+
+      useEffect(() => {
+        if (!menuOpen) setCloseArmedId(null)
+      }, [menuOpen])
+
+      const sessions = overviewFeed.overview.sessions
+        .slice(0, 12)
+        .slice()
+        .sort((left, right) => Number(right.lastActivityAt ?? 0) - Number(left.lastActivityAt ?? 0))
+      const sessionsKey = sessions.map((entry) => entry.sessionId).join('|')
+      const activeId = overviewFeed.overview.activeSessionId
+      const leadId = sessions.some((entry) => entry.sessionId === activeId)
+        ? activeId
+        : (sessions.length === 0 ? null : sessions[0].sessionId)
+      const lead = sessions.find((entry) => entry.sessionId === leadId) ?? null
+      const others = sessions.filter((entry) => entry.sessionId !== leadId)
+      const selected = selectedId === null
+        ? null
+        : (sessions.find((entry) => entry.sessionId === selectedId) ?? null)
+
+      useEffect(() => {
+        if (selectedId !== null && selected === null) setSelectedId(null)
+      }, [sessionsKey, selectedId, selected])
+
+      useEffect(() => {
+        if (selectedId !== null) return
+        const node = overviewRef.current
+        if (node === null || node === undefined) return
+        node.scrollTop = scrollTopRef.current
+        const others = othersRef.current
+        if (others !== null && others !== undefined) others.scrollTop = othersScrollRef.current
+      }, [selectedId, heroHeight])
+
+      useEffect(() => {
+        if (selectedId !== null) return undefined
+        const node = heroRef.current
+        if (node === null || node === undefined) return undefined
+        const measure = () => setHeroHeight(node.getBoundingClientRect().height)
         measure()
         if (typeof ResizeObserver !== 'function') return undefined
         const observer = new ResizeObserver(measure)
         observer.observe(node)
         return () => observer.disconnect()
-      }, [])
+      }, [sessionsKey, selectedId])
 
-      useEffect(() => {
-        void loadConversations()
-      }, [])
-
-      useEffect(() => {
-        if (menuId === null && !errorOpen && !newOpen) return undefined
-        const onKey = (event) => {
-          if (event.key !== 'Escape') return
-          setMenuId(null)
-          setErrorOpen(false)
-          setNewOpen(false)
-        }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
-      }, [menuId, errorOpen, newOpen])
-
-      useEffect(() => {
-        if (!newOpen) return undefined
-        const onPointerDown = (event) => {
-          if (newRef.current !== null && newRef.current.contains(event.target)) return
-          setNewOpen(false)
-        }
-        document.addEventListener('pointerdown', onPointerDown)
-        return () => document.removeEventListener('pointerdown', onPointerDown)
-      }, [newOpen])
-
-      useEffect(() => {
-        if (menuId === null) setCloseArmedId(null)
-      }, [menuId])
-
-      const overviewSessions = overviewFeed.overview.sessions
-        .slice(0, 6)
-        .slice()
-        .sort((left, right) => Number(right.active) - Number(left.active) || Number(right.lastActivityAt ?? 0) - Number(left.lastActivityAt ?? 0))
-      const sessionsKey = overviewSessions.map((entry) => entry.sessionId).join('|')
-
-      useEffect(() => {
-        if (overviewSessions.length === 0) {
-          if (selectedId !== null) setSelectedId(null)
-          return
-        }
-        if (selectedId !== null && overviewSessions.some((entry) => entry.sessionId === selectedId)) return
-        setSelectedId(overviewFeed.overview.activeSessionId ?? overviewSessions[0].sessionId)
-      }, [sessionsKey, overviewFeed.overview.activeSessionId, selectedId])
-
-      useEffect(() => {
-        if (mode === 'live' && selectedId !== overviewFeed.overview.activeSessionId) setMode('preview')
-      }, [mode, selectedId, overviewFeed.overview.activeSessionId])
-
-      const activeId = overviewFeed.overview.activeSessionId
-      const selected = overviewSessions.find((entry) => entry.sessionId === selectedId) ?? null
-      const single = overviewSessions.length === 1 || (view === 'single' && selected !== null)
-      const runningCount = overviewSessions.filter((entry) => entry.running === true).length
-      const railOpen = single && panelWidth >= 1100 && railPref
-      const selectedIsActive = selected !== null && selected.sessionId === activeId
-      const selectedSelf = selected !== null && selected.selfPage === true
-      const live = useLiveFrame(single && mode === 'live' && selectedIsActive && selectedSelf !== true && feed.state?.running === true)
       const preview = useSessionPreview(
         selected?.sessionId ?? null,
-        single && selected !== null && selectedSelf !== true && !(mode === 'live' && selectedIsActive),
+        selected !== null && selected.selfPage !== true,
         1280,
       )
-      const displayFrame = mode === 'live' && live.frameUrl !== null ? live.frameUrl : preview.frameUrl
-      const displayAt = mode === 'live' && live.frameUrl !== null ? live.frameAt : preview.frameAt
-      const selectedActivity = selected === null
-        ? []
-        : activity.filter((entry) => entry.sessionId === selected.sessionId).slice(0, 40)
-      const selectedCurrent = currentAction !== null && selected !== null && currentAction.sessionId === selected.sessionId
-        ? currentAction
-        : null
-      const errorSessions = overviewSessions.filter((entry) => Number(entry.errorCount ?? 0) > 0)
-      const totalErrors = errorSessions.reduce((sum, entry) => sum + Number(entry.errorCount ?? 0), 0)
+
+      useEffect(() => {
+        if (selectedId === null || selected === null) {
+          setViewportBox(null)
+          return undefined
+        }
+        const node = detailRef.current
+        if (node === null || node === undefined) return undefined
+        const ratio = selected.width > 0 && selected.height > 0
+          ? selected.width / selected.height
+          : 16 / 10
+        const measure = () => {
+          const rect = node.getBoundingClientRect()
+          const footHeight = footRef.current === null || footRef.current === undefined
+            ? 38
+            : footRef.current.getBoundingClientRect().height
+          const logsWidth = showLogs && logsRef.current !== null && logsRef.current !== undefined
+            ? logsRef.current.getBoundingClientRect().width + 8
+            : 0
+          const availableWidth = Math.max(1, Math.floor(rect.width - logsWidth - 2))
+          const availableHeight = Math.max(1, Math.floor(rect.height - footHeight - 8 - 2))
+          let width = availableWidth
+          let height = Math.round(width / ratio)
+          if (height > availableHeight) {
+            height = availableHeight
+            width = Math.round(height * ratio)
+          }
+          width = Math.max(1, width)
+          height = Math.max(1, height)
+          setViewportBox((previous) => previous !== null && previous.width === width && previous.height === height
+            ? previous
+            : { width, height })
+        }
+        measure()
+        if (typeof ResizeObserver !== 'function') return undefined
+        const observer = new ResizeObserver(measure)
+        observer.observe(node)
+        if (footRef.current !== null && footRef.current !== undefined) observer.observe(footRef.current)
+        if (logsRef.current !== null && logsRef.current !== undefined) observer.observe(logsRef.current)
+        return () => observer.disconnect()
+      }, [selectedId, selected?.width, selected?.height, showLogs, sessionsKey])
 
       const ageLabel = (at) => {
         if (typeof at !== 'number' || !Number.isFinite(at) || at <= 0) return ''
@@ -1516,9 +1539,34 @@ window.__ModuleLoader__.load({
         return t('overview.minutes', { count: Math.floor(seconds / 60) })
       }
 
-      const overviewAct = async (action, sessionId, options = {}) => {
-        if (overviewBusy !== null) return null
-        setOverviewBusy(sessionId)
+      const agentBusy = (entry) => entry !== null
+        && currentAction !== null
+        && currentAction.source === 'agent'
+        && currentAction.sessionId === entry.sessionId
+
+      const statusLabel = (entry) => {
+        if (agentBusy(entry)) return t('v16.agentBusy')
+        if (entry.active === true) return t('v16.current')
+        if (entry.running === true) return t('v16.open')
+        if (entry.phase === 'crashed' || entry.phase === 'failed') return t('v16.failed')
+        return t('v16.done')
+      }
+
+      const selectedActivity = selected === null
+        ? []
+        : activity.filter((entry) => entry.sessionId === selected.sessionId).slice(0, 60)
+      const selectedCurrent = currentAction !== null && selected !== null && currentAction.sessionId === selected.sessionId
+        ? currentAction
+        : null
+      const selectedBusy = agentBusy(selected)
+      const errorSessions = sessions.filter((entry) => Number(entry.errorCount ?? 0) > 0)
+      const totalErrors = errorSessions.reduce((sum, entry) => sum + Number(entry.errorCount ?? 0), 0)
+      const runningCount = sessions.filter((entry) => entry.running === true).length
+      const label = selected === null
+        ? ''
+        : (selected.title !== '' && typeof selected.title === 'string' ? selected.title : (selected.url || t('v16.preview')))
+
+      const overviewAct = async (action, sessionId) => {
         setNotice(null)
         try {
           const response = await fetch(`${BASE}overview/action`, {
@@ -1531,88 +1579,47 @@ window.__ModuleLoader__.load({
           if (payload.overview !== undefined) {
             window.dispatchEvent(new CustomEvent('dsh-bc-overview', { detail: payload.overview }))
           }
-          if (options.select === true && typeof sessionId === 'string') {
-            setSelectedId(sessionId)
-            setView('single')
-            setMode('preview')
-          }
           return payload
         } catch (error) {
           setNoticeTone('error')
           setNotice(error instanceof Error ? error.message : String(error))
           return null
-        } finally {
-          setOverviewBusy(null)
         }
       }
 
-      const openSingle = (sessionId) => {
+      const rememberScroll = () => {
+        const node = overviewRef.current
+        if (node !== null && node !== undefined) scrollTopRef.current = node.scrollTop
+        const others = othersRef.current
+        if (others !== null && others !== undefined) othersScrollRef.current = others.scrollTop
+      }
+
+      const openDetail = (sessionId) => {
         if (sessionId === null || sessionId === undefined) return
+        rememberScroll()
         setSelectedId(sessionId)
-        setView('single')
-        setMode('preview')
-        setMenuId(null)
+        setShowLogs(false)
+        setMenuOpen(false)
         setErrorOpen(false)
       }
 
-      const backToGrid = () => {
-        setView('grid')
-        setMode('preview')
-        setMenuId(null)
+      const backToOverview = () => {
+        setSelectedId(null)
+        setShowLogs(false)
+        setMenuOpen(false)
         setErrorOpen(false)
       }
 
-      const directTarget = props.sessionId ?? activeId
-      const canStartNew = (directTarget !== null && directTarget !== undefined)
-        || !conversationsLoaded
-        || conversations.length > 0
-
-      const openConversation = (sessionId) => {
-        setNewOpen(false)
-        setNotice(null)
-        void overviewAct('open', sessionId, { select: true })
-      }
-
-      const newBrowser = async () => {
-        setNotice(null)
-        const rows = await loadConversations()
-        if (rows.length === 0) {
-          // If the conversation list is temporarily unavailable, keep the
-          // direct target usable instead of turning + into a dead control.
-          if (directTarget !== null && directTarget !== undefined) {
-            openConversation(directTarget)
-            return
-          }
-          setNoticeTone('error')
-          setNotice(t('v16.noConversations'))
-          return
+      const goChat = () => {
+        try {
+          if (typeof props.onGoChat === 'function') props.onGoChat()
+        } catch {
+          // A non-Web host may not expose the main panel registry.
         }
-        if (rows.length === 1) {
-          openConversation(rows[0].sessionId)
-          return
-        }
-        setMenuId(null)
-        setErrorOpen(false)
-        setNewOpen(true)
-      }
-
-      const focusLive = async () => {
-        if (selected === null) return
-        const payload = await overviewAct('focus', selected.sessionId)
-        if (payload !== null) {
-          setSelectedId(selected.sessionId)
-          setView('single')
-          setMode('live')
-        }
-      }
-
-      const openInRight = () => {
-        setMenuId(null)
-        if (typeof props.onOpenRight === 'function') props.onOpenRight()
       }
 
       const copyAddress = async (entry = selected) => {
-        setMenuId(null)
+        setMenuOpen(false)
         if (entry === null || typeof entry.url !== 'string' || entry.url === '') return
         let copied = false
         try {
@@ -1646,19 +1653,12 @@ window.__ModuleLoader__.load({
           return
         }
         setCloseArmedId(null)
-        setMenuId(null)
+        setMenuOpen(false)
         await overviewAct('close', entry.sessionId)
         if (selectedId === entry.sessionId) {
-          setMode('preview')
-          setView('grid')
+          setSelectedId(null)
+          setShowLogs(false)
         }
-      }
-
-      const toggleRail = () => {
-        if (panelWidth > 0 && panelWidth < 1100) return
-        const next = !railPref
-        setRailPref(next)
-        writePanelPreference('dsh.browser-cockpit.rail', next ? 'open' : 'closed')
       }
 
       const statusDot = (entry) => h('span', {
@@ -1674,6 +1674,16 @@ window.__ModuleLoader__.load({
             typeof line === 'string' ? line : String(line?.text ?? line),
           ))),
       )
+
+      const logIcon = (kind) => ({
+        network: '⇄',
+        console: '>',
+        click: '▸',
+        scroll: '↕',
+        screenshot: '▣',
+        assert: '✓',
+        type: '⌨',
+      }[kind] ?? '•')
 
       const groupedActivity = []
       for (const entry of selectedActivity) {
@@ -1700,166 +1710,104 @@ window.__ModuleLoader__.load({
         }
         groupedActivity.push(entry)
       }
-      const logIcon = (kind) => ({
-        network: '⇄',
-        console: '>',
-        click: '▸',
-        scroll: '↕',
-        screenshot: '▣',
-        assert: '✓',
-        type: '⌨',
-      }[kind] ?? '•')
       let lastLogAge = null
 
-      const rail = railOpen
-        ? h('aside', { className: 'dsh-bc16-rail', 'aria-label': t('v16.log') },
-            h('div', { className: 'dsh-bc16-rail-head' },
-              h('span', null, `${t('v16.log')} · ${selectedActivity.length}`),
-              selectedCurrent === null ? null : h('span', { className: 'dsh-bc16-sub' }, t('activity.now', { label: activityLabel(t, selectedCurrent) })),
+      const renderLogEntry = (entry) => {
+        const age = ageLabel(entry.at)
+        const showAge = age !== '' && age !== lastLogAge
+        if (showAge) lastLogAge = age
+        const isGroup = entry.kind === 'networkGroup'
+        const entryLabel = isGroup
+          ? t('v16.networkGroup', { count: entry.count })
+          : activityLabel(t, entry)
+        const source = entry.source === 'human' ? t('activity.you') : t('activity.agent')
+        const pageName = entry.page !== null && entry.page !== undefined && typeof entry.page === 'object'
+          ? (entry.page.title !== '' ? entry.page.title : shorten(entry.page.url, 40))
+          : ''
+        const hasThumb = !isGroup && entry.hasThumb === true
+        return h('div', { key: entry.id, className: 'dsh-bc16-log-unit' },
+          showAge ? h('div', { className: 'dsh-bc16-log-age' }, age) : null,
+          h('div', { className: 'dsh-bc16-log' },
+            hasThumb
+              ? h('div', { className: 'dsh-bc16-log-thumb' }, h('img', { src: `${BASE}thumb/${entry.id}`, alt: entryLabel, loading: 'lazy' }))
+              : h('div', { className: 'dsh-bc16-log-icon', 'aria-hidden': true }, logIcon(isGroup ? 'network' : entry.kind)),
+            h('div', { className: 'dsh-bc16-log-body' },
+              h('div', { className: 'dsh-bc16-log-time' }, formatClock(entry.at)),
+              h('div', { className: 'dsh-bc16-log-label', title: entryLabel }, entryLabel),
+              h('div', { className: 'dsh-bc16-log-sub' }, pageName === '' ? source : `${source} · ${shorten(pageName, 26)}`),
+              entry.status === 'error' && typeof entry.error === 'string' && entry.error !== ''
+                ? h('div', { className: 'dsh-bc16-log-error' }, shorten(entry.error, 120))
+                : null,
             ),
-            h('div', { className: 'dsh-bc16-rail-list' },
-              selectedActivity.length === 0
-                ? h('div', { className: 'dsh-bc16-empty-body', style: { padding: '8px 0' } }, t('v16.logEmpty'))
-                : groupedActivity.map((entry) => {
-                    const age = ageLabel(entry.at)
-                    const showAge = age !== '' && age !== lastLogAge
-                    if (showAge) lastLogAge = age
-                    const isGroup = entry.kind === 'networkGroup'
-                    const label = isGroup
-                      ? t('v16.networkGroup', { count: entry.count })
-                      : activityLabel(t, entry)
-                    const source = entry.source === 'human' ? t('activity.you') : t('activity.agent')
-                    const pageName = entry.page !== null && entry.page !== undefined && typeof entry.page === 'object'
-                      ? (entry.page.title !== '' ? entry.page.title : shorten(entry.page.url, 40))
-                      : ''
-                    const hasThumb = !isGroup && entry.hasThumb === true
-                    return h('div', { key: entry.id, className: 'dsh-bc16-log-unit' },
-                      showAge ? h('div', { className: 'dsh-bc16-log-age' }, age) : null,
-                      h('div', { className: 'dsh-bc16-log' },
-                        hasThumb
-                          ? h('div', { className: 'dsh-bc16-log-thumb' }, h('img', { src: `${BASE}thumb/${entry.id}`, alt: label, loading: 'lazy' }))
-                          : h('div', { className: 'dsh-bc16-log-icon', 'aria-hidden': true }, logIcon(isGroup ? 'network' : entry.kind)),
-                        h('div', { className: 'dsh-bc16-log-body' },
-                          h('div', { className: 'dsh-bc16-log-time' }, formatClock(entry.at)),
-                          h('div', { className: 'dsh-bc16-log-label', title: label }, label),
-                          h('div', { className: 'dsh-bc16-log-sub' }, pageName === '' ? source : `${source} · ${shorten(pageName, 26)}`),
-                          entry.status === 'error' && typeof entry.error === 'string' && entry.error !== ''
-                            ? h('div', { className: 'dsh-bc16-log-error' }, shorten(entry.error, 120))
-                            : null,
-                        ),
-                      ),
-                    )
-                  }),
-            ),
-          )
-        : null
+          ),
+        )
+      }
 
-      const tileWidth = (() => {
-        let columns = overviewSessions.length <= 2 ? Math.max(1, overviewSessions.length) : overviewSessions.length <= 4 ? 2 : 3
-        if (panelWidth > 0) {
-          columns = Math.min(columns, panelWidth < 760 ? 1 : panelWidth < 1050 ? 2 : 3)
-        }
-        columns = Math.max(1, columns)
-        return `calc((100% - ${(columns - 1) * 14}px) / ${columns})`
-      })()
-
-      const renderTile = (entry) => {
-        const label = typeof entry.title === 'string' && entry.title !== '' ? entry.title : `Session ${entry.sessionId.slice(-6)}`
+      const renderCard = (entry, isLead) => {
+        const cardLabel = typeof entry.title === 'string' && entry.title !== '' ? entry.title : `Session ${entry.sessionId.slice(-6)}`
         const frame = overviewFeed.frames[entry.sessionId]
-        const menu = menuId === entry.sessionId
+        const busy = agentBusy(entry)
         const errors = Number(entry.errorCount ?? 0)
+        const status = statusLabel(entry)
+        const statusClass = `dsh-bc16-card-status${busy ? ' is-agent' : entry.active ? ' is-active' : ''}`
         return h('div', {
           key: entry.sessionId,
-          className: `dsh-bc16-tile${entry.active ? ' is-active' : ''}${menu ? ' is-menu' : ''}`.trim(),
-          style: { width: tileWidth },
+          ref: isLead ? heroRef : undefined,
+          className: `dsh-bc16-card${isLead ? ' is-lead' : ' is-side'}${entry.active ? ' is-active' : ''}${busy ? ' is-busy' : ''}`.trim(),
           role: 'button',
           tabIndex: 0,
-          'aria-label': `${label} — ${entry.url || ''}`,
-          onClick: () => openSingle(entry.sessionId),
+          'aria-label': `${cardLabel} — ${status} — ${entry.url || ''}`,
+          onClick: () => openDetail(entry.sessionId),
+          onPointerDown: rememberScroll,
           onKeyDown: (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault()
-              openSingle(entry.sessionId)
+              openDetail(entry.sessionId)
             }
           },
         },
-        h('div', { className: 'dsh-bc16-tile-media' },
+        h('div', { className: 'dsh-bc16-card-media' },
           frame !== undefined && entry.selfPage !== true
-            ? h('img', { className: 'dsh-bc16-tile-frame', src: frame, alt: '', draggable: false })
-            : h('div', { className: 'dsh-bc16-tile-empty' }, entry.selfPage === true ? t('v16.selfCard') : t('overview.noFrame')),
-          h('div', { className: 'dsh-bc16-tile-shade' }),
-          h('div', { className: 'dsh-bc16-tile-top' },
-            statusDot(entry),
+            ? h('img', { className: 'dsh-bc16-card-frame', src: frame, alt: '', draggable: false })
+            : h('div', { className: 'dsh-bc16-card-empty' }, entry.selfPage === true ? t('v16.selfCard') : t('overview.noFrame')),
+          h('div', { className: 'dsh-bc16-card-shade' }),
+          h('div', { className: 'dsh-bc16-card-top' },
+            h('span', { className: statusClass },
+              h('span', { className: `dsh-bc-dot${busy ? ' is-busy' : entry.running === true ? ' is-running' : ''}`.trim(), 'aria-hidden': true }),
+              status,
+            ),
             errors > 0
-              ? h('button', {
-                  className: 'dsh-bc16-tile-error',
-                  type: 'button',
-                  'aria-label': `${errors} ${t('v16.errors')}`,
-                  onClick: (event) => { event.stopPropagation(); setSelectedId(entry.sessionId); setErrorOpen(true) },
-                }, `⚠ ${errors}`)
+              ? h('span', { className: 'dsh-bc16-card-errors', title: `${errors} ${t('v16.errors')}` }, `⚠ ${errors}`)
               : null,
-            h('span', { className: `dsh-bc16-tile-badge${entry.active ? ' is-active' : ''}`.trim() }, entry.active ? t('overview.active') : t('overview.inactive')),
-            h('button', {
-              className: 'dsh-bc16-icon',
-              type: 'button',
-              'aria-label': t('v16.menu'),
-              'aria-expanded': menu,
-              onClick: (event) => { event.stopPropagation(); setMenuId(menu ? null : entry.sessionId) },
-            }, '⋯'),
           ),
-          h('div', { className: 'dsh-bc16-tile-bottom' },
-            h('div', { className: 'dsh-bc16-tile-title', title: label }, label),
-            h('div', { className: 'dsh-bc16-tile-url', title: entry.url || '' }, entry.url || 'about:blank'),
+          h('div', { className: 'dsh-bc16-card-bottom' },
+            h('div', { className: 'dsh-bc16-card-title', title: cardLabel }, cardLabel),
+            h('div', { className: 'dsh-bc16-card-url', title: entry.url || '' }, entry.url || 'about:blank'),
           ),
         ),
-        menu
-          ? h('div', { className: 'dsh-bc16-menu', role: 'menu', onClick: (event) => event.stopPropagation() },
-              h('button', { type: 'button', role: 'menuitem', onClick: () => openSingle(entry.sessionId) }, t('v16.zoom')),
-              typeof props.onOpenRight === 'function'
-                ? h('button', { type: 'button', role: 'menuitem', onClick: openInRight }, t('v16.openRight'))
-                : null,
-              h('button', { type: 'button', role: 'menuitem', onClick: () => void copyAddress(entry) }, t('v16.copyUrl')),
-              h('button', { type: 'button', role: 'menuitem', className: 'is-danger', title: t('v16.confirmClose'), onClick: () => void closeSession(entry) }, closeArmedId === entry.sessionId ? t('v16.confirmCloseShort') : t('v16.closeSession')),
-            )
-          : null,
         )
       }
 
       const toolbar = h('div', { className: 'dsh-bc16-toolbar' },
         h('div', { className: 'dsh-bc16-toolbar-main' },
-          single
+          selected !== null
             ? h('button', {
                 className: 'dsh-bc16-icon',
                 type: 'button',
                 'aria-label': t('v16.back'),
                 title: t('v16.back'),
-                disabled: overviewSessions.length <= 1,
-                onClick: backToGrid,
+                onClick: backToOverview,
               }, '‹')
             : h('span', { className: 'dsh-bc16-icon', 'aria-hidden': true }, '▦'),
-          single && selected !== null ? statusDot(selected) : null,
-          single && selected !== null
-            ? h('span', { className: 'dsh-bc16-title', title: selected.title || selected.url || '' }, selected.title || selected.url || t('v16.preview'))
+          selected !== null ? statusDot(selected) : null,
+          selected !== null
+            ? h('span', { className: 'dsh-bc16-title', title: label }, label)
+            : h('span', { className: 'dsh-bc16-stat' }, t('v16.summary', { count: sessions.length, running: runningCount })),
+          selected !== null
+            ? h('span', { className: 'dsh-bc16-stat' }, selectedBusy ? `${t('v16.agentBusy')} · ${t('v16.readonly')}` : t('v16.readonly'))
             : null,
-          h('span', { className: 'dsh-bc16-stat' },
-            single && selected !== null
-              ? `${t(mode === 'live' ? 'v16.live' : 'v16.preview')}${displayAt === 0 ? '' : ` · ${ageLabel(displayAt)}`}`
-              : t('v16.summary', { count: overviewSessions.length, running: runningCount }),
-          ),
         ),
         h('div', { className: 'dsh-bc16-toolbar-side' },
-          single && mode === 'preview'
-            ? h('button', {
-                className: 'dsh-bc16-btn is-live',
-                type: 'button',
-                disabled: selected === null || overviewBusy !== null,
-                title: t('v16.liveHint'),
-                onClick: () => void focusLive(),
-              }, t('v16.live'))
-            : null,
-          single && mode === 'live'
-            ? h('button', { className: 'dsh-bc16-btn', type: 'button', onClick: () => setMode('preview') }, t('v16.preview'))
-            : null,
           totalErrors > 0
             ? h('button', {
                 className: 'dsh-bc16-btn',
@@ -1869,73 +1817,25 @@ window.__ModuleLoader__.load({
                 onClick: () => setErrorOpen((value) => !value),
               }, `⚠ ${totalErrors}`)
             : null,
-          single
+          selected !== null
             ? h('button', {
-                className: 'dsh-bc16-icon',
+                className: 'dsh-bc16-btn',
                 type: 'button',
-                disabled: panelWidth > 0 && panelWidth < 1100,
-                'aria-label': railOpen ? t('v16.railHide') : t('v16.railShow'),
-                'aria-pressed': railOpen,
-                title: panelWidth > 0 && panelWidth < 1100 ? t('v16.railShow') : (railOpen ? t('v16.railHide') : t('v16.railShow')),
-                onClick: toggleRail,
-              }, '▤')
+                'aria-expanded': showLogs,
+                onClick: () => setShowLogs((value) => !value),
+              }, `${t('v16.log')}${selectedActivity.length === 0 ? '' : ` · ${selectedActivity.length}`}`)
             : null,
-          !single
-            ? h('div', { className: 'dsh-bc16-new', ref: newRef },
-                h('button', {
-                  className: 'dsh-bc16-icon',
-                  type: 'button',
-                  'aria-label': t('v16.new'),
-                  'aria-expanded': newOpen,
-                  title: canStartNew ? t('v16.new') : t('v16.newEmpty'),
-                  disabled: !canStartNew,
-                  onClick: (event) => {
-                    event.stopPropagation()
-                    if (!canStartNew) return
-                    setMenuId(null)
-                    setErrorOpen(false)
-                    if (newOpen) {
-                      setNewOpen(false)
-                      return
-                    }
-                    void newBrowser()
-                  },
-                }, '+'),
-                newOpen
-                  ? h('div', { className: 'dsh-bc16-newmenu', role: 'menu', onClick: (event) => event.stopPropagation() },
-                      h('div', { className: 'dsh-bc16-new-head' }, t('v16.newTitle')),
-                      conversations.length === 0
-                        ? h('div', { className: 'dsh-bc16-new-empty' }, t('v16.newEmpty'))
-                        : conversations.map((row) => h('button', {
-                            key: row.sessionId,
-                            type: 'button',
-                            role: 'menuitem',
-                            className: 'dsh-bc16-new-item',
-                            onClick: () => openConversation(row.sessionId),
-                          },
-                            h('span', { className: 'dsh-bc16-new-title', title: row.title }, row.title),
-                            row.hasBrowser
-                              ? h('span', { className: 'dsh-bc16-new-tag' }, t('v16.hasBrowser'))
-                              : null,
-                          )),
-                    )
-                  : null,
-              )
-            : null,
-          single
+          selected !== null
             ? h('button', {
                 className: 'dsh-bc16-icon',
                 type: 'button',
                 'aria-label': t('v16.menu'),
-                'aria-expanded': menuId === 'panel',
-                onClick: () => setMenuId(menuId === 'panel' ? null : 'panel'),
+                'aria-expanded': menuOpen,
+                onClick: () => setMenuOpen((value) => !value),
               }, '⋯')
             : null,
-          single && menuId === 'panel'
+          menuOpen
             ? h('div', { className: 'dsh-bc16-menu', role: 'menu' },
-                typeof props.onOpenRight === 'function'
-                  ? h('button', { type: 'button', role: 'menuitem', onClick: openInRight }, t('v16.openRight'))
-                  : null,
                 h('button', { type: 'button', role: 'menuitem', onClick: () => void copyAddress(selected) }, t('v16.copyUrl')),
                 h('button', { type: 'button', role: 'menuitem', className: 'is-danger', title: t('v16.confirmClose'), onClick: () => void closeSession(selected) }, closeArmedId === selected?.sessionId ? t('v16.confirmCloseShort') : t('v16.closeSession')),
               )
@@ -1950,22 +1850,63 @@ window.__ModuleLoader__.load({
         h('button', {
           className: 'dsh-bc16-btn is-live',
           type: 'button',
-          disabled: !canStartNew,
-          title: canStartNew ? t('v16.new') : t('v16.newEmpty'),
-          onClick: () => void newBrowser(),
+          onClick: goChat,
         }, t('v16.emptyCta')),
       )
 
-      const body = overviewSessions.length === 0
-        ? h('div', { className: 'dsh-bc16-body' }, empty)
-        : single && selected !== null
-          ? h('div', { className: 'dsh-bc16-body' },
-              h('div', { className: 'dsh-bc16-stage' },
-                h('div', { className: 'dsh-bc16-canvas' },
-                  displayFrame !== null
+      const overview = h('div', {
+        className: 'dsh-bc16-overview',
+        ref: overviewRef,
+        onScroll: (event) => { scrollTopRef.current = event.currentTarget.scrollTop },
+      },
+        h('div', { className: 'dsh-bc16-hero-row' },
+          lead === null ? null : renderCard(lead, true),
+          others.length === 0
+            ? null
+            : h('aside', {
+                className: 'dsh-bc16-others',
+                style: heroHeight > 0 ? { height: `${heroHeight}px` } : undefined,
+                'aria-label': t('v16.others', { count: others.length }),
+              },
+              h('div', { className: 'dsh-bc16-others-head' }, t('v16.others', { count: others.length })),
+              h('div', {
+                className: 'dsh-bc16-others-list',
+                ref: othersRef,
+                onScroll: (event) => { othersScrollRef.current = event.currentTarget.scrollTop },
+              }, others.map((entry) => renderCard(entry, false))),
+            ),
+        ),
+      )
+
+      const logs = selected !== null && showLogs
+        ? h('section', { className: 'dsh-bc16-logs', ref: logsRef, 'aria-label': t('v16.log') },
+            h('div', { className: 'dsh-bc16-logs-head' },
+              h('span', null, `${t('v16.log')} · ${selectedActivity.length}`),
+              selectedCurrent === null
+                ? null
+                : h('span', { className: 'dsh-bc16-sub' }, t('activity.now', { label: activityLabel(t, selectedCurrent) })),
+            ),
+            h('div', { className: 'dsh-bc16-logs-list' },
+              selectedActivity.length === 0
+                ? h('div', { className: 'dsh-bc16-empty-body' }, t('v16.logEmpty'))
+                : groupedActivity.map(renderLogEntry),
+            ),
+          )
+        : null
+
+      const detail = selected === null
+        ? null
+        : h('div', { className: `dsh-bc16-detail${showLogs ? ' has-logs' : ''}`, ref: detailRef },
+            h('div', { className: 'dsh-bc16-detail-stage' },
+              h('div', { className: 'dsh-bc16-viewport' },
+                h('div', {
+                  className: 'dsh-bc16-canvas',
+                  style: viewportBox === null ? undefined : { width: `${viewportBox.width}px`, height: `${viewportBox.height}px` },
+                },
+                  preview.frameUrl !== null
                     ? h('img', {
-                        src: displayFrame,
-                        alt: `${selected.title || selected.url || t('v16.preview')}`,
+                        src: preview.frameUrl,
+                        alt: label,
                         draggable: false,
                       })
                     : h('div', { className: 'dsh-bc16-canvas-center' },
@@ -1973,24 +1914,26 @@ window.__ModuleLoader__.load({
                           ? t('v16.selfBody')
                           : preview.failed ? t('v16.previewFailed') : selected.phase === 'stopped' ? t('status.stopped') : t('overview.noFrame'),
                       ),
-                  h('div', { className: 'dsh-bc16-live-chip' }, mode === 'live' ? t('v16.live') : t('v16.preview')),
-                ),
-                h('div', { className: 'dsh-bc16-foot' },
-                  h('span', null, 'URL ', h('code', null, selected.url || 'about:blank')),
-                  h('span', null, t('meta.title'), ' ', h('code', null, selected.title || '—')),
-                  h('span', null, `${selected.width ?? 0}×${selected.height ?? 0}`),
-                  h('span', null, t('v16.readonly')),
+                  h('div', { className: 'dsh-bc16-live-chip' }, selectedBusy ? t('v16.agentBusy') : t('v16.readonly')),
                 ),
               ),
-              rail,
-            )
-          : h('div', { className: 'dsh-bc16-body' },
-              h('div', { className: 'dsh-bc16-grid-wrap' },
-                h('div', { className: 'dsh-bc16-grid' }, overviewSessions.map(renderTile)),
+              h('div', { className: 'dsh-bc16-foot', ref: footRef },
+                h('span', null, 'URL ', h('code', null, selected.url || 'about:blank')),
+                h('span', null, t('meta.title'), ' ', h('code', null, selected.title || '—')),
+                h('span', null, `${selected.width ?? 0}×${selected.height ?? 0}`),
+                h('span', null, t('v16.readonly')),
               ),
-            )
+            ),
+            logs,
+          )
 
-      return h('div', { className: 'dsh-bc-page dsh-bc-v16', ref: pageRef },
+      const body = sessions.length === 0
+        ? h('div', { className: 'dsh-bc16-body' }, empty)
+        : selected !== null
+          ? h('div', { className: 'dsh-bc16-body' }, detail)
+          : h('div', { className: 'dsh-bc16-body' }, overview)
+
+      return h('div', { className: 'dsh-bc-page dsh-bc-v16' },
         h('style', null, CSS + V16_CSS),
         h('div', { className: 'dsh-bc16' },
           toolbar,
@@ -2019,7 +1962,11 @@ window.__ModuleLoader__.load({
           name: 'main',
           key: PANEL_ID,
           locale: NS,
-          inject: (sessionId) => ({ sessionId, onOpenRight: () => openBrowserTab(ctx, sessionId) }),
+          inject: (sessionId) => ({
+            sessionId,
+            onActivate: () => { try { ctx.get('layout')?.closeRightbar() } catch {} },
+            onGoChat: () => { try { ctx.get('layout')?.selectPanel(null) } catch {} },
+          }),
         }, BrowserPanelV16))
 
         ctx.inject(['sidebarRightTabs', 'sidebarRight', 'layout'], (scope) => {

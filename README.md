@@ -20,15 +20,14 @@ Agents are good at reading source code and bad at seeing a running interface. Th
 - **Actionable failures**: a failed tool call ends with a `Next:` suggestion — fresh snapshot for stale refs, a narrower locator, `allowFileUrls`/`allowedHosts`, a dialog handler, a timeout change, or `browser_console`/`browser_network` for the cause.
 - **Bounded output**: snapshot line/node caps, a 6k-character default for `browser_eval`, truncated network bodies, and console/eval markers instead of dumping huge values into the conversation.
 - **Live view** in the right sidebar, side by side with the conversation, streamed over SSE with a JPEG polling fallback; frames are coalesced to about 8 fps so a static page cannot flood the Host.
-- **Two panel states**: the wide Browser panel shows a live grid of every conversation with a browser open; selecting a card opens a single-session view with a 48px toolbar, a 720px live preview, and a 300px activity rail. The rail collapses below 1100px and remembers your choice.
-- **Session overview**: one card per open browser with a per-session error badge, title, URL, last activity, a `⋯` menu (zoom, open in the right tab, copy address, close with confirmation), and a `+` button that opens the current conversation or offers a conversation picker when the panel is global. Cards are capped at six.
+- **Agent-first overview**: one card per open browser, with the most recently active browser as the lead card. Other sessions sit in a height-matched column with their own scroll; titles, URLs, and status stay pinned on top of the frame. A live agent badge marks the session the Agent is driving right now and disappears when the step finishes.
 - **Per-session isolation**: each conversation gets its own Chrome browser context — cookies, localStorage and cache are separate, so two accounts can be tested at once without logging each other out. The right tab and pill still show only this session.
-- **Read-only preview, explicit live view**: the panel preview never steals the agent's active page; pressing *Live view* is the explicit switch, and the panel says so.
+- **Read-only detail**: selecting a card opens a read-only preview that can always return to the overview; activity records expand inside the panel on demand, and the detail view never lists other browsers. The preview refreshes, but it never switches the Agent's active page or task.
 - **Per-session console**: each context keeps its own console errors even while another conversation is active, so card badges and the toolbar error count stay real instead of showing the active page's errors everywhere.
 - **Activity log** — every action with its time, duration, result, page, new page errors; screenshot rows carry an 84×53 thumbnail, other rows a type icon, consecutive network reads collapse into “Network × N”, and rows are grouped by relative time. Rows are informational; replay is intentionally not part of this release.
 - **Auto-open**: the right tab appears on the agent's first browser action in a session; close it and a status pill takes over.
 - **Status pill** above the composer: `Agent now: click “Save”` / `Just now: screenshot` with a thumbnail and a *View* button.
-- **Session-aware**: the tab and pill show only this session; an inactive page is never shown as live. The wide left panel is the cross-session overview.
+- **Session-aware**: the tab and pill show only this session; an inactive page is never shown as live. The left panel is the agent-first cross-session overview.
 - **Real input**: clicks and typing are browser-level events, so React state, focus, validation, and hover behave like a person.
 - **Local only**: dedicated Chrome profile, loopback-only panel routes, no telemetry, no external services.
 
@@ -36,7 +35,7 @@ Agents are good at reading source code and bad at seeing a running interface. Th
 
 ![Architecture](docs/architecture.svg)
 
-The Host half runs a dedicated Chrome and exposes `browser_*` tools plus loopback JSON routes (`state`, `activity`, `frame.jpg`, `stream`, `thumb`, `action`, `sessions`, `overview`, `overview/frame.jpg`, `overview/stream`, `overview/action`, and `session/frame.jpg`). The Client half is a small React panel backed by one shared feed: it registers the left-sidebar entry, the right-sidebar tab, the session-header icon, and the composer pill. The wide left panel has two states: a grid of every session with an open browser, and a single-session view with a preview and activity rail. The right tab shows the current session's page and activity. Screenshots from tools become durable attachments, so the agent sees the image in the conversation.
+The Host half runs a dedicated Chrome and exposes `browser_*` tools plus loopback JSON routes (`state`, `activity`, `frame.jpg`, `stream`, `thumb`, `action`, `sessions`, `overview`, `overview/frame.jpg`, `overview/stream`, `overview/action`, and `session/frame.jpg`). The Client half is a small React panel backed by one shared feed: it registers the left-sidebar entry, the right-sidebar tab, the session-header icon, and the composer pill. The left cockpit is agent-first: an overview of every session with an open browser (lead card plus a scrollable column for the others), a read-only detail with on-demand activity, and an empty state that sends you back to the conversation. Opening the left cockpit collapses the host right sidebar. The right tab shows the current session's page and activity. Screenshots from tools become durable attachments, so the agent sees the image in the conversation.
 
 ## Requirements
 
@@ -83,8 +82,8 @@ The right tab opens with the live page; the agent reads the outline, clicks, typ
 
 | Surface | What it shows |
 |---|---|
-| **Left sidebar → Browser** | Wide cockpit with two states. The grid shows every conversation with a browser open, per-session error badges, and a `⋯` menu per card. The single view shows the selected session's preview, a *Live view* switch, and a 300px activity rail. Navigation and hands-on control stay in the right tab. |
-| **Right sidebar → Browser tab** | Compact cockpit beside the conversation: the current session's live page on top, this session's activity with thumbnails below. If another conversation is driving the visible page, it says so; if no page is active at all, it shows a separate “no page yet” state instead of claiming another conversation is using it. |
+| **Left sidebar → Browser** | Agent-first cockpit. The lead card shows the most recently active browser; other open browsers sit in a height-matched, independently scrolling column. The status marks the session the Agent is driving right now. Selecting a card opens a read-only preview with an activity panel that expands on demand; the detail view always offers a way back to the overview. There is no manual new-browser button, no live switch, and no way to change the Agent's active page from this panel. Opening it collapses the right sidebar. |
+| **Right sidebar → Browser tab** | The current session's read-only live frame scales with the sidebar width while leaving room for activity below. Select an activity row to see its details and any captured thumbnail. The status bar identifies when another session is active or when no browser is open. |
 | **Session header icon** | One click to reveal the right tab. |
 | **Composer pill** | Appears when the right tab is not visible: `Agent now: …` / `Just now: …`, a thumbnail, and *View*. Auto-opens the tab when the agent starts working. |
 
@@ -188,7 +187,7 @@ Environment fallbacks: `DSH_BROWSER_PATH` and `DSH_BROWSER_PROFILE`.
 
 - One shared Chrome process, up to six isolated browser contexts. Each conversation's context has separate cookies, localStorage, and cache, but a Chrome process crash affects all of them. The overview grid shows only conversations with an open browser; closing one card disposes that context without touching the others.
 - The grid captures each session at full viewport size (quality 52) on activity change or every six seconds, and the single view polls a full-size preview every 1.5s; the browser scales the image down in CSS. Only the active page has the full right-tab SSE stream. A conversation whose current tab is the Harness UI gets a non-previewable “Harness page” card, and its stream/frame requests are skipped to avoid recursive capture. More than six contexts are refused.
-- The wide panel is read-only by design: navigation, clicks and typing stay in the right tab or agent tools. The panel's *Live view* switch changes the agent's active page; the preview does not.
+- The left cockpit is read-only by design: navigation, clicks and typing stay in the right tab or agent tools. The panel only previews and never switches the agent's active page or task.
 - Each session keeps its own console ring (400 entries, newest three errors on its card). Errors clear on that session's main-frame navigation or when its context closes, not when another conversation becomes active.
 - Network capture is per current page, in memory, capped at 300 requests; bodies are read on demand and binary bodies are decoded as text, which may be lossy.
 - Route mocks apply to the controlled browser (including subresources) while enabled; they are not a system proxy and do not affect other apps. Route rules survive tab switches but are not persisted across restarts. Rules are scoped to the conversation that added them: another conversation's page never sees them, and closing a conversation drops its routes.
@@ -204,8 +203,8 @@ Environment fallbacks: `DSH_BROWSER_PATH` and `DSH_BROWSER_PROFILE`.
 - Performance numbers are browser-reported and approximate; INP needs real interaction and LCP needs a load, so read them after the page settles. LCP/CLS/INP/long tasks now come from buffered PerformanceObservers; if the page or browser cannot supply them, the field is `null` and the text reads “not measured”.
 - Drag is a mouse-button drag; native HTML5 drag-and-drop may not fire drag events.
 - Chrome's native `<select>` popups and OS dialogs are outside the page and cannot be driven. JavaScript alert/confirm/prompt are handled: dismissed by default, accepted with `dialogBehavior: accept`, or answered with `browser_handle_dialog` under `manual`.
-- The right tab only renders in the conversation view; switching to another main panel hides the right column (the pill returns when you are back).
-- The activity feed is shared by the whole process; the wide panel shows everything and the overview grid, while the tab and pill show only actions attributed to the current session. Panel/CLI actions carry no session id and appear only in the wide panel.
+- The right tab only renders in the conversation view; opening the left cockpit also collapses the right column. The pill and the left panel's empty state bring you back to the conversation.
+- The activity feed is shared by the whole process; the left cockpit shows one card per browsing session, and the tab and pill show only actions attributed to the current session. Panel/CLI actions carry no session id and appear only in the left cockpit.
 - The right tab appears automatically once per session; a session where you closed it stays quiet.
 - Screenshots are capped at 1600 px on the long side for the agent and 480 px for activity thumbnails.
 - If the DevTools socket drops but Chrome is still running, the next tool call reconnects to the same page; if the page crashed, a fresh `about:blank` page is used.
