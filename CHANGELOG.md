@@ -4,6 +4,18 @@ All notable changes to `dsh-browser-cockpit` are recorded here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows semantic versioning.
 
+## [1.7.8] - 2026-12-05
+
+### Changed
+
+- The left Browser panel shows one card per conversation with an open browser. The current browser gets the main card, and other conversations scroll in a separate column.
+- Opening a card shows a read-only preview without switching the agent's active browser. Activity records open beside the preview, and the empty state sends users back to the conversation to ask the agent to open a page.
+- The conversation sidebar scales the live frame with its width and lets users expand activity rows for details and screenshots.
+
+### Fixed
+
+- Keep overview cards within their column, preserve the preview aspect ratio, and remove excess space beneath the preview footer.
+
 ## [1.7.7] - 2026-12-04
 
 ### Fixed
