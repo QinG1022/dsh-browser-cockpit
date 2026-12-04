@@ -4,6 +4,15 @@ All notable changes to `dsh-browser-cockpit` are recorded here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows semantic versioning.
 
+## [1.7.7] - 2026-12-04
+
+### Fixed
+
+- Keep popup tabs and immediate JavaScript dialogs with the conversation that opened them.
+- Restore page identity, routes, dialogs, and console access after reconnecting or switching conversations.
+- Keep the redirected application path after Harness sign-in and redact tokens in navigation errors and activity records.
+- Require the panel origin hint to match the request origin and report all ignored short secret names.
+
 ## [1.7.6] - 2026-12-03
 
 ### Added
