@@ -185,6 +185,15 @@ const server = await startServer({
     res.writeHead(200, { 'content-type': 'text/html' })
     res.end('<!doctype html><title>popup-close</title><script>window.close()</script>')
   },
+  '/popup-follow': (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' })
+    res.end('<!doctype html><title>Follow opener</title><h1>opener</h1>'
+      + '<a id="follow-link" href="/popup-followed" target="_blank">follow</a>')
+  },
+  '/popup-followed': (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' })
+    res.end('<!doctype html><title>Followed page</title><h1>followed</h1>')
+  },
 })
 
 const session = new BrowserSession({
@@ -296,6 +305,44 @@ try {
     assert.equal(out.entries.some((entry) => entry.text.includes('after-tab-close')), true)
   })
 
+  // v1.7.7 OI-29b: browser_tabs select/close must return the caller
+  // conversation's pages only. They used to return the full target list, so a
+  // close followed by select showed another conversation's page and the
+  // browser's unowned about:blank pages (t1 repro: Pages (4) for two tabs).
+  await session.enterSession('session-a')
+  await session.open(`${server.origin}/a`)
+  await session.newTab(`${server.origin}/b`)
+  const oi29bBefore = await session.listTabsForSession('session-a')
+  const oi29bSelected = await session.selectTabForSession('session-a', oi29bBefore.tabs[0].targetId)
+  await check('OI-29b: selecting a tab returns only the caller conversation pages', () => {
+    assert.equal(oi29bBefore.tabs.length, 2)
+    assert.equal(oi29bSelected.tabs.length, 2)
+    assert.equal(oi29bSelected.tabs.every((tab) => tab.sessionId === 'session-a'), true)
+    assert.equal(oi29bSelected.current, oi29bBefore.tabs[0].targetId)
+  })
+  const oi29bClosed = await session.closeTabForSession('session-a', oi29bSelected.current)
+  await check('OI-29b: closing the current tab keeps the returned list session-scoped', () => {
+    assert.equal(oi29bClosed.tabs.length, 1)
+    assert.equal(oi29bClosed.tabs.every((tab) => tab.sessionId === 'session-a'), true)
+    assert.equal(oi29bClosed.current, oi29bClosed.tabs[0].targetId)
+  })
+  // Closing the last tab creates and claims an about:blank replacement. Opening
+  // a page again must list only that page, never the browser's stale blanks.
+  const oi29bLastClose = await session.closeTabForSession('session-a', oi29bClosed.current)
+  await check('OI-29b: closing the last tab keeps the replacement page session-scoped', () => {
+    assert.equal(oi29bLastClose.tabs.length, 1)
+    assert.equal(oi29bLastClose.tabs[0].sessionId, 'session-a')
+    assert.equal(oi29bLastClose.current, oi29bLastClose.tabs[0].targetId)
+  })
+  await session.open(`${server.origin}/a`)
+  const oi29bReopenedList = await session.listTabsForSession('session-a')
+  const oi29bReopened = await session.selectTabForSession('session-a', oi29bReopenedList.current)
+  await check('OI-29b: closing every tab then reopening lists no stale blank pages', () => {
+    assert.equal(oi29bReopened.tabs.length, 1)
+    assert.equal(oi29bReopened.tabs[0].sessionId, 'session-a')
+    assert.equal(oi29bReopened.tabs[0].url, `${server.origin}/a`)
+  })
+
   // v1.7.6 OI-22①: mocked routes belong to the session that added them. The
   // real server answers `/mock` with `real-mock`, so any mocked answer is a leak.
   await session.enterSession('session-a')
@@ -375,6 +422,75 @@ try {
     assert.equal(await session.evaluate('2 + 2'), 4)
   })
 
+  // v1.7.7 OI-23: clicking a target=_blank link must follow the new tab for
+  // the conversation that owns the opener. The follow runs outside the action
+  // queue (#switchChain), so pin the resulting ownership: the followed tab
+  // belongs to the opener conversation, another conversation neither sees nor
+  // selects it, and switching away and back keeps the followed tab as the
+  // active page of its own conversation.
+  await session.enterSession('session-a')
+  await session.open(`${server.origin}/popup-follow`)
+  await session.click({ selector: '#follow-link' })
+  const followedState = await waitForValue(async () => {
+    const current = await session.getStateForSession('session-a')
+    return current.url.endsWith('/popup-followed') ? current : null
+  }, 8000)
+  await check('OI-23: a target=_blank click is followed by the opener conversation', async () => {
+    assert.equal(followedState.sessionActive, true)
+    assert.equal(await session.evaluate('document.title'), 'Followed page')
+    assert.equal(await session.evaluate('document.querySelector("h1").textContent'), 'followed')
+  })
+
+  const followedTabs = await session.listTabsForSession('session-a')
+  const followedTab = followedTabs.tabs.find((tab) => tab.url.endsWith('/popup-followed'))
+  await check('OI-23: the followed tab belongs to the opener conversation', () => {
+    assert.ok(followedTab, 'the followed page is listed in the opener conversation')
+    assert.equal(followedTab.sessionId, 'session-a')
+    assert.equal(followedTabs.current, followedTab.targetId)
+    assert.equal(followedTabs.tabs.length, 2, 'the opener tab and the followed tab are both owned')
+    assert.equal(followedTabs.tabs.every((tab) => tab.sessionId === 'session-a'), true)
+  })
+
+  await session.enterSession('session-b')
+  await session.open(`${server.origin}/b`)
+  await check('OI-23: another conversation neither owns nor sees the followed tab', async () => {
+    const tabsB = await session.listTabsForSession('session-b')
+    assert.equal(tabsB.tabs.some((tab) => tab.targetId === followedTab.targetId), false)
+    assert.equal(tabsB.tabs.every((tab) => tab.sessionId === 'session-b'), true)
+    await assert.rejects(
+      () => session.selectTabForSession('session-b', followedTab.targetId),
+      /belongs to another conversation/u,
+    )
+    assert.equal((await session.getStateForSession('session-a')).sessionActive, false)
+    assert.equal((await session.getStateForSession('session-a')).targetId, followedTab.targetId)
+  })
+  await check('OI-23: the other conversation keeps its own active page', async () => {
+    assert.equal((await session.getStateForSession('session-b')).url, `${server.origin}/b`)
+    assert.equal(await session.evaluate('document.querySelector("h1").textContent'), 'B')
+  })
+
+  await session.enterSession('session-a')
+  await check('OI-23: switching back keeps the followed tab as the active page', async () => {
+    const stateA = await session.getStateForSession('session-a')
+    assert.equal(stateA.sessionActive, true)
+    assert.equal(stateA.url.endsWith('/popup-followed'), true)
+    assert.equal(stateA.targetId, followedTab.targetId)
+    assert.equal(await session.evaluate('document.querySelector("h1").textContent'), 'followed')
+    const tabsA = await session.listTabsForSession('session-a')
+    assert.equal(tabsA.current, followedTab.targetId)
+  })
+
+  await session.closeTab(followedTab.targetId)
+  await check('OI-23: closing the followed tab falls back to the opener tab in the same conversation', async () => {
+    const tabsA = await session.listTabsForSession('session-a')
+    assert.equal(tabsA.tabs.length, 1)
+    assert.equal(tabsA.tabs[0].sessionId, 'session-a')
+    assert.equal(tabsA.tabs[0].url.endsWith('/popup-follow'), true)
+    assert.equal(tabsA.current, tabsA.tabs[0].targetId)
+    assert.equal(await session.evaluate('document.querySelector("h1").textContent'), 'opener')
+  })
+  await session.open(`${server.origin}/a`)
+
   // A1/OI-30: a dropped debugging socket must not orphan the active record.
   // Reconnect to the same page, then a manual dialog raised on that page must
   // still be visible to the conversation and answerable.
@@ -396,6 +512,58 @@ try {
     assert.equal(await session.evaluate('1 + 1'), 2)
     assert.equal((await session.getStateForSession('session-a')).dialog, null)
   })
+
+  // v1.7.7 OI-37: a reconnect replaces the browser-level socket and therefore
+  // invalidates every page session, not only the active one. A background
+  // conversation keeps its page target but loses its session, so switching back
+  // must reattach it before the next action; otherwise Page.navigate is sent on
+  // the dead session and fails with "Session with given id not found".
+  // Its routes and console entries must stay on that record, and dialogs raised
+  // after the rebuild must use the new page session.
+  await session.enterSession('session-b')
+  const oi37Route = await session.addRoute({
+    urlPattern: `${server.origin}/oi37-mock`,
+    body: 'oi37-mock',
+    contentType: 'text/plain',
+  })
+  await session.enterSession('session-a')
+  await session.dropConnectionForTesting()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  await session.ensureStarted()
+  await check('OI-37: a background conversation reattaches its page after a reconnect', async () => {
+    const tabsBefore = await session.listTabsForSession('session-b')
+    assert.equal(tabsBefore.tabs.length, 1)
+    assert.equal(tabsBefore.tabs[0].sessionId, 'session-b')
+    await session.enterSession('session-b')
+    await session.open(`${server.origin}/b`)
+    const stateB = await session.getStateForSession('session-b')
+    assert.equal(stateB.sessionActive, true)
+    assert.equal(stateB.url, `${server.origin}/b`)
+    assert.equal(await session.evaluate('1 + 1'), 2)
+    assert.equal(await session.evaluate('document.querySelector("h1").textContent'), 'B')
+  })
+  await check('OI-37: routes stay bound to their conversation after the rebuild', async () => {
+    const routes = await session.listRoutes()
+    assert.equal(routes.some((route) => route.id === oi37Route.id), true)
+    assert.equal(await session.evaluate('fetch("/oi37-mock").then((response) => response.text())'), 'oi37-mock')
+  })
+  await session.evaluate("void setTimeout(() => confirm('oi37-dialog-after-rebuild'), 50); 'armed'")
+  await check('OI-37: dialogs raised after the rebuild use the reattached page session', async () => {
+    const pending = await waitForValue(async () => (await session.getStateForSession('session-b')).dialog)
+    assert.equal(pending.message, 'oi37-dialog-after-rebuild')
+    const answer = await session.handleDialog({ accept: true })
+    assert.equal(answer.accepted, true)
+    assert.equal(await session.evaluate('1 + 1'), 2)
+    assert.equal((await session.getStateForSession('session-b')).dialog, null)
+  })
+  await session.evaluate('console.error("oi37-console")')
+  await check('OI-37: console entries stay bound to their conversation after the rebuild', async () => {
+    const out = await session.readConsole()
+    assert.equal(out.entries.some((entry) => entry.text.includes('oi37-console')), true)
+  })
+  await session.removeRoute('all')
+  await session.enterSession('session-a')
+  await session.open(`${server.origin}/a`)
 
   // A2/OI-31: with no known main-frame id, a blocked child Document must only
   // fail that iframe, not navigate the whole page to about:blank.

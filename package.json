@@ -33,7 +33,7 @@
   },
   "scripts": {
     "check": "node --check index.js && node --check client.js && node --check lib/browser.js && node --check lib/cdp.js && node --check lib/locators.js && node --check lib/paths.js && node --check lib/routes.js && node --check lib/security.js && node --check lib/targets.js && node --check lib/activity.js && node --check lib/tools.js",
-    "test": "node dev-check/tools-schema.mjs && node dev-check/error-hints.mjs && node dev-check/client-smoke.mjs && node dev-check/client-states.mjs && node dev-check/security-unit.mjs && node dev-check/path-unit.mjs && node dev-check/panel-policy.mjs && node dev-check/targets-unit.mjs && node dev-check/wrapper-session-unit.mjs",
+    "test": "node dev-check/tools-schema.mjs && node dev-check/error-hints.mjs && node dev-check/client-smoke.mjs && node dev-check/client-states.mjs && node dev-check/security-unit.mjs && node dev-check/path-unit.mjs && node dev-check/reconnect-dialog-unit.mjs && node dev-check/activity-unit.mjs && node dev-check/panel-policy.mjs && node dev-check/targets-unit.mjs && node dev-check/wrapper-session-unit.mjs",
     "test:e2e": "node dev-check/e2e/security.mjs && node dev-check/e2e/sessions.mjs && node dev-check/e2e/self-preview.mjs",
     "lab": "node dev-check/lab/server.mjs"
   },

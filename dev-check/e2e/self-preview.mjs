@@ -45,6 +45,15 @@ try {
 
   const selfState = selfSession.getStateForSession('self')
   const selfOverview = selfSession.getOverview()
+  // OI-29a: the right sidebar polls /state without a sessionId, so the shared
+  // state itself must carry selfPage; otherwise BrowserTabBody renders the
+  // "browser not started" copy even though the active page is the Harness UI.
+  const sharedState = selfSession.getState()
+  const unscopedState = selfSession.getStateForSession(null)
+  await check('OI-29a: shared panel state marks the active self page', () => {
+    if (sharedState.selfPage !== true) throw new Error('getState().selfPage is not true')
+    if (unscopedState.selfPage !== true) throw new Error('getStateForSession(null).selfPage is not true')
+  })
   await check('self page is marked in state', () => {
     if (selfState.selfPage !== true) throw new Error('state.selfPage is not true')
   })

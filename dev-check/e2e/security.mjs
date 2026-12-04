@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { CdpConnection } from '../../lib/cdp.js'
 import { BrowserSession, normalizeUrl } from '../../lib/browser.js'
+import { openTarget } from '../../lib/targets.js'
 import { parseLocator } from '../../lib/locators.js'
 import { isLoopbackHost, isLoopbackHostname } from '../../lib/security.js'
 import { check, cleanupTempDir, makeTempDir, startServer } from './helpers.mjs'
@@ -19,6 +20,19 @@ const server = await startServer({
   '/iframe-page': (req, res) => {
     res.writeHead(200, { 'content-type': 'text/html' })
     res.end('<!doctype html><title>iframe page</title><iframe src="http://blocked.invalid/page"></iframe><main>top stays</main>')
+  },
+  '/signin-start': (req, res, url) => {
+    if (url.searchParams.get('token') !== 'LOGIN-TOKEN-1234') {
+      res.writeHead(401, { 'content-type': 'text/plain' })
+      res.end('unauthorized')
+      return
+    }
+    res.writeHead(302, { location: '/signin-app?token=LOGIN-TOKEN-1234&tab=1#section' })
+    res.end()
+  },
+  '/signin-app': (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' })
+    res.end('<!doctype html><title>signed in</title><h1>signed in</h1>')
   },
 })
 
@@ -127,6 +141,38 @@ try {
     assert.equal(after.url, `${server.origin}/iframe-page`)
     assert.equal(after.title, 'iframe page')
     assert.equal(await session.evaluate('document.querySelector("main")?.textContent'), 'top stays')
+  })
+
+  await check('sign-in cleanup keeps the app redirected path', async () => {
+    const requested = `${server.origin}/signin-start`
+    const state = await openTarget(
+      session,
+      () => ({ target: `${requested}?token=LOGIN-TOKEN-1234`, cleanAfterLoad: true }),
+      requested,
+    )
+    assert.equal(state.url, `${server.origin}/signin-app?tab=1#section`)
+    assert.equal(state.title, 'signed in')
+    assert.equal(await session.evaluate('location.search.includes("token")'), false)
+  })
+
+  await check('failed navigation hides the token and redacts the error', async () => {
+    const requested = 'http://127.0.0.1:1/oi38-probe'
+    const token = 'FAILED-NAV-TOKEN-1234'
+    const target = `${requested}?token=${token}`
+    const error = await openTarget(
+      session,
+      () => ({ target, cleanAfterLoad: true }),
+      requested,
+      { timeoutMs: 5000 },
+    ).then(() => undefined, (caught) => caught)
+    assert.ok(error instanceof Error)
+    assert.match(error.message, /token=<redacted>/u)
+    assert.equal(error.message.includes(token), false, 'the navigation error must not echo the token value')
+    const failed = session.getState()
+    assert.equal(String(failed.url ?? '').includes(token), false)
+    assert.equal(String(failed.error ?? '').includes(token), false)
+    const address = await session.evaluate('location.href')
+    assert.equal(String(address).includes(token), false, 'the address bar must not keep the token')
   })
 } finally {
   await session.dispose()
