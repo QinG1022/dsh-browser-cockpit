@@ -214,7 +214,9 @@ Environment fallbacks: `DSH_BROWSER_PATH` and `DSH_BROWSER_PROFILE`.
 ```text
 index.js            Host plugin: one BrowserSession, tools, routes
 client.js           Client plugin: sidebar entry, panel, right tab, header icon, pill
-lib/browser.js      CDP browser contexts: launch, per-session pages, snapshot, click, type, capture
+lib/browser.js      BrowserSession facade: composes the behaviour modules and keeps the public exports
+lib/browser-session.js  Per-instance state and construction for BrowserSession
+lib/session/        Behaviour split by responsibility: state, navigation, inspection, interaction, input, display, data, network, lifecycle, events, dom
 lib/locators.js     Target locator parsing and page-side role/text matching
 lib/paths.js        Path containment and safe download names
 lib/security.js     Loopback host parsing shared by routes and navigation policy

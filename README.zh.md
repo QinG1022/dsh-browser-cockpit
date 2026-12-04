@@ -214,7 +214,9 @@ pnpm dev          # 终端会打印地址，例如 http://localhost:5173
 ```text
 index.js            Host 插件：一个 BrowserSession、工具、路由
 client.js           Client 插件：侧栏入口、面板、右侧栏标签、标题栏图标、状态胶囊
-lib/browser.js      CDP 浏览器上下文：启动、每会话页面、快照、点击、输入、截图
+lib/browser.js      BrowserSession facade：组合各行为模块并保留原有导出
+lib/browser-session.js  BrowserSession 的每实例状态与构造
+lib/session/        按职责拆分的行为：state、navigation、inspection、interaction、input、display、data、network、lifecycle、events、dom
 lib/locators.js     定位串解析与页面内 role/text 匹配
 lib/paths.js        路径约束与安全下载文件名
 lib/security.js     路由与导航策略共用的回环主机解析
